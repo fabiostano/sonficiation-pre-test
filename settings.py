@@ -9,6 +9,10 @@ BASE_NAMES = {
     'base_03': 'amb_1',
     'base_04': 'Harmonic drone',
 }
+PROLIFIC_CODES = dict(
+    prolific_completion_code='C1JT8UF6',
+    prolific_equipment_completion_code='CL286XZV',
+)
 COLLECTION_SETTINGS = dict(
     app_sequence=['intro', 'stimulus_test', 'outro'],
     enable_practice=True,
@@ -19,8 +23,7 @@ COLLECTION_SETTINGS = dict(
     pilot=False,
     manifest_path='',
     consent_notice_version='participant-information-v1',
-    prolific_completion_code='C1DBVBSS',
-    prolific_equipment_completion_code='C1MP2MZ0',
+    **PROLIFIC_CODES,
 )
 if path := environ.get('PRETEST_RECRUITMENT_CONFIG'):
     COLLECTION_SETTINGS.update(json.loads(Path(path).read_text(encoding='utf-8-sig')))

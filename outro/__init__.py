@@ -2,7 +2,15 @@ from urllib.parse import urlencode
 
 from otree.api import *
 
+from settings import PROLIFIC_CODES
+
 doc = 'Study completion and Prolific return.'
+
+# Existing oTree sessions retain the codes saved when they were created.
+PREVIOUS_WORKSPACE_CODES = {
+    'C1DBVBSS': PROLIFIC_CODES['prolific_completion_code'],
+    'C1MP2MZ0': PROLIFIC_CODES['prolific_equipment_completion_code'],
+}
 
 
 class C(BaseConstants):
@@ -41,6 +49,7 @@ class Feedback(Page):
 
 def prolific_return(player, code_field):
     code = player.session.config.get(code_field, '').strip() if code_field else ''
+    code = PREVIOUS_WORKSPACE_CODES.get(code, code)
     if code and not player.session.pretest['pilot']:
         return dict(prolific_url='https://app.prolific.com/submissions/complete?' + urlencode({'cc': code}),
                     prolific_code=code)

@@ -15,6 +15,8 @@ from stimulus_test.schedule import PAIRS
 
 
 COLLECTION_CONFIG = dict(pilot=False)
+PREVIOUS_WORKSPACE = dict(prolific_completion_code='C1DBVBSS',
+                          prolific_equipment_completion_code='C1MP2MZ0')
 
 
 class FlowTests(unittest.TestCase):
@@ -47,7 +49,7 @@ class FlowTests(unittest.TestCase):
                 run_all_bots_for_session_config('stimulus_pretest', 2, None)
 
     def test_full_flow_refresh_zero_catches_and_exports(self):
-        session = self.create(**dict(COLLECTION_CONFIG, allocation_cohort='test-full-flow'))
+        session = self.create(**dict(COLLECTION_CONFIG, **PREVIOUS_WORKSPACE, allocation_cohort='test-full-flow'))
         session_id = session.id
         pp = session.get_participants()[0]
         original = json.dumps(pp.trial_schedule)
@@ -120,8 +122,9 @@ class FlowTests(unittest.TestCase):
                 response = self.post(response, **ratings)
         self.assertIn('/ThankYou/', str(response.url))
         self.assertIn('Your answers have been recorded.', response.text)
-        self.assert_prolific_button(response, 'C1DBVBSS')
-        self.assertNotIn('cc=C1MP2MZ0', response.text)
+        self.assert_prolific_button(response, 'C1JT8UF6')
+        self.assertNotIn('cc=C1DBVBSS', response.text)
+        self.assertNotIn('cc=CL286XZV', response.text)
         self.assertEqual(json.dumps(pp.trial_schedule), original)
         self.assertTrue(pp.pretest_completed)
         self.assertEqual(len(pp.catch_results), 2)
@@ -167,8 +170,8 @@ class FlowTests(unittest.TestCase):
         response = self.client.get(f'/InitializeParticipant/{pp.code}')
         response = self.post(response, consent='no')
         self.assertIn('/ThankYou/', str(response.url))
-        self.assert_prolific_button(response, 'C1MP2MZ0')
-        self.assertNotIn('cc=C1DBVBSS', response.text)
+        self.assert_prolific_button(response, 'CL286XZV')
+        self.assertNotIn('cc=C1JT8UF6', response.text)
         self.assertEqual(pp.allocation_disposition, 'declined')
         self.assertFalse(pp.pretest_completed)
         self.assertEqual(len(list(custom_export(Player.objects_filter(session_id=session.id)))), 1)
@@ -201,13 +204,14 @@ class FlowTests(unittest.TestCase):
 
     def test_equipment_screening_and_required_id(self):
         routes = (
-            ('device_speakers', 'unavailable', 'EquipmentIneligible', 'C1MP2MZ0', 'equipment_ineligible'),
+            ('device_speakers', 'unavailable', 'EquipmentIneligible', 'CL286XZV', 'equipment_ineligible'),
             ('device_speakers', 'external_speakers', 'Instructions', None, ''),
             ('other', 'headphones', 'Instructions', None, ''),
         )
         for index, (equipment, correction, page, code, disposition) in enumerate(routes):
             with self.subTest(page=page, equipment=equipment):
-                session = self.create(**dict(COLLECTION_CONFIG, allocation_cohort=f'test-screening-{index}'))
+                session = self.create(**dict(COLLECTION_CONFIG, **PREVIOUS_WORKSPACE,
+                                             allocation_cohort=f'test-screening-{index}'))
                 pp = session.get_participants()[0]
                 response = self.client.get(f'/InitializeParticipant/{pp.code}')
                 response = self.post(response, consent='yes')
@@ -222,7 +226,8 @@ class FlowTests(unittest.TestCase):
                 self.assertFalse(pp.pretest_completed)
                 if code:
                     self.assert_prolific_button(response, code)
-                    self.assertNotIn('cc=C1DBVBSS', response.text)
+                    self.assertNotIn('cc=C1MP2MZ0', response.text)
+                    self.assertNotIn('cc=C1JT8UF6', response.text)
                     trial_players = Player.objects_filter(session_id=session.id)
                     self.assertTrue(all(not player.trial_completed for player in trial_players))
                     self.assertEqual(len(list(custom_export(trial_players))), 1)
