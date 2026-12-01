@@ -27,7 +27,7 @@ Deploy this repository's `main` branch through the Heroku GitHub connection. Use
 
 Set `OTREE_ADMIN_PASSWORD` in the app's Config Vars for the `admin` login. Set `OTREE_SECRET_KEY` to a separate, stable random value. The startup command runs oTree's production server with study-only access and debug mode disabled. The release check verifies configuration, stimulus files and the database connection before the web dyno starts. It leaves existing data intact.
 
-After deployment, log in as `admin`, create a collection session and use its participant start link on Prolific. Use the all-pairs configuration to balance the six pairs in one study. The default quota is 36 analyzable participants across 12 presentation orders. Reserve replacements as needed for screen-outs.
+After deployment, log in as `admin`, create a collection session and use its participant start link on Prolific. Use the all-pairs configuration to balance the six pairs in one study. The default quota reserves up to 60 places across 12 presentation orders. Reserve replacements as needed for screen-outs.
 
 ## Collection configuration
 
@@ -40,7 +40,7 @@ For overrides, set `PRETEST_RECRUITMENT_CONFIG_JSON` to a JSON object in Heroku 
 
 Pass the Prolific participant ID as oTree's `participant_label` query parameter using Prolific's participant ID placeholder. The app requires manual entry if the link omits the label. The final page automatically returns participants to Prolific and provides a fallback button and code. Keep pre-test participants out of the main study recruitment pool.
 
-- `participants_per_order=3` allocates six per unordered pair and 36 total. Increase the per-order quota to scale all 12 presentation orders. Use a single `allocation_cohort` across recruitment batches and a new cohort when the manifest changes.
+- `participants_per_order=5` allocates up to 10 places per unordered pair and 60 total. Quotas include existing reservations in the same cohort. Increase the per-order quota to scale all 12 presentation orders. Use a single `allocation_cohort` across recruitment batches and a new cohort when the manifest changes.
 - The oTree **Report** tab shows reserved, active, inactive, completed, screened-out and released places for each order. Screen-outs free their reservations. An inactive place keeps its reservation until a researcher releases it. This preserves the assigned trials when a participant refreshes or returns.
 - From the project directory, `python scripts/manage_allocation.py PARTICIPANT_CODE released` frees an incomplete or unstarted place for replacement. Use `excluded` for an adjudicated exclusion and `restore` to reinstate a place if capacity allows. Run against the study database. For a local development server using in-memory SQLite, stop the server cleanly before making database changes.
 - When a participant emails to withdraw, verify their request and look up their oTree participant code. Run `python scripts/manage_allocation.py PARTICIPANT_CODE withdraw --confirm-withdrawal` from the study directory. This erases their responses and Prolific ID from the active oTree database, excludes them from the acoustic export and frees the allocation. Apply the approved withdrawal procedure to exports, other copies and backups separately.

@@ -169,6 +169,12 @@ class FlowTests(unittest.TestCase):
                                      modified_session_config_fields=settings).get_participants()[0]
         self.assertEqual(replacement.base_order, released.base_order)
 
+    def test_collection_all_pairs_reserves_sixty_places_by_default(self):
+        session = create_session('stimulus_pretest', num_participants=60,
+                                 modified_session_config_fields={'allocation_cohort': 'test-sixty'})
+        counts = Counter(tuple(participant.base_order) for participant in session.get_participants())
+        self.assertEqual(dict(counts), {order: 5 for pair in PAIRS for order in (pair, pair[::-1])})
+
     def test_six_pair_configs_counterbalance_both_orders(self):
         for first, second in PAIRS:
             session = create_session(f'pretest_{first[-2:]}_{second[-2:]}', num_participants=2,

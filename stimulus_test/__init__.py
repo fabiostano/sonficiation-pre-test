@@ -58,7 +58,7 @@ def magnitude_estimate_error_message(player, value):
 
 def configure_session(session):
     config = session.config
-    quota = config.get('participants_per_order', 3)
+    quota = config.get('participants_per_order', 5)
     if type(quota) is not int or quota < 1:
         raise ValueError('participants_per_order must be a positive integer.')
     pair = config.get('base_pair')

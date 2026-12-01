@@ -18,11 +18,14 @@ def allocate(size, existing, quota, rng=None, pilot=False, pair=None):
     rng = rng or SystemRandom()
     eligible_orders = (pair, pair[::-1]) if pair else ORDERS
     counts = Counter(map(tuple, existing))
+    if not pilot:
+        remaining = sum(max(0, quota - counts[order]) for order in eligible_orders)
+        if size > remaining:
+            raise ValueError(f'Allocation is full: requested {size} places, but only {remaining} are available. '
+                             'Increase participants_per_order or release unused places.')
     orders = []
     for _ in range(size):
         available = [order for order in eligible_orders if pilot or counts[order] < quota]
-        if not available:
-            raise ValueError('Allocation is full. Increase participants_per_order or release unused places.')
         def load(order):
             return counts[order] + counts[order[::-1]], counts[order]
         balance = min(map(load, available))
