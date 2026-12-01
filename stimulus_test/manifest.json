@@ -1,405 +1,550 @@
 {
-  "version": "1.0",
+  "version": "shared-effects-3.0.0",
+  "bases": {
+    "base_01": {
+      "label": "Resonant body drone",
+      "audio": "stimuli/pilot/base_01_evaluation.mp3",
+      "source": "resonant",
+      "levels": {
+        "pitch": 3,
+        "brightness": 3,
+        "roughness": 1,
+        "noisiness": 1,
+        "pulse_frequency": 1
+      }
+    },
+    "base_02": {
+      "label": "rand_10",
+      "audio": "stimuli/pilot/base_02_evaluation.mp3",
+      "source": "stim_rand_10.mp3",
+      "levels": {
+        "pitch": 3,
+        "brightness": 3,
+        "roughness": 1,
+        "noisiness": 1,
+        "pulse_frequency": 1
+      }
+    },
+    "base_03": {
+      "label": "amb_1",
+      "audio": "stimuli/pilot/base_03_evaluation.mp3",
+      "source": "stim_amb_1.mp3",
+      "levels": {
+        "pitch": 3,
+        "brightness": 3,
+        "roughness": 1,
+        "noisiness": 1,
+        "pulse_frequency": 1
+      }
+    },
+    "base_04": {
+      "label": "Harmonic drone",
+      "audio": "stimuli/pilot/base_04_evaluation.mp3",
+      "source": "classic",
+      "levels": {
+        "pitch": 3,
+        "brightness": 3,
+        "roughness": 1,
+        "noisiness": 1,
+        "pulse_frequency": 1
+      }
+    }
+  },
   "stimuli": [
     {
       "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
       "characteristic": "pitch",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_01/pitch_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_pitch_low"
+      "reference_id": "base_01_reference",
+      "baseline_audio": "stimuli/pilot/base_01_reference.mp3",
+      "stimulus_id": "base_01_pitch_low",
+      "manipulated_audio": "stimuli/pilot/base_01_pitch_low.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": -4,
+      "actual_parameter_unit": "semitones"
     },
     {
       "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
       "characteristic": "pitch",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_01/pitch_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_pitch_high"
+      "reference_id": "base_01_reference",
+      "baseline_audio": "stimuli/pilot/base_01_reference.mp3",
+      "stimulus_id": "base_01_pitch_high",
+      "manipulated_audio": "stimuli/pilot/base_01_pitch_high.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": 4,
+      "actual_parameter_unit": "semitones"
     },
     {
       "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
-      "characteristic": "roughness",
-      "endpoint": "low",
-      "manipulated_audio": "stimuli/base_01/roughness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_roughness_low"
-    },
-    {
-      "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
-      "characteristic": "roughness",
-      "endpoint": "high",
-      "manipulated_audio": "stimuli/base_01/roughness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_roughness_high"
-    },
-    {
-      "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
       "characteristic": "brightness",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_01/brightness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_brightness_low"
+      "reference_id": "base_01_reference",
+      "baseline_audio": "stimuli/pilot/base_01_reference.mp3",
+      "stimulus_id": "base_01_brightness_low",
+      "manipulated_audio": "stimuli/pilot/base_01_brightness_low.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": -6,
+      "actual_parameter_unit": "dB/oct"
     },
     {
       "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
       "characteristic": "brightness",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_01/brightness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_brightness_high"
+      "reference_id": "base_01_reference",
+      "baseline_audio": "stimuli/pilot/base_01_reference.mp3",
+      "stimulus_id": "base_01_brightness_high",
+      "manipulated_audio": "stimuli/pilot/base_01_brightness_high.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": 6,
+      "actual_parameter_unit": "dB/oct"
     },
     {
       "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
+      "characteristic": "roughness",
+      "endpoint": "low",
+      "reference_id": "base_01_roughness_reference",
+      "baseline_audio": "stimuli/pilot/base_01_roughness_reference.mp3",
+      "stimulus_id": "base_01_roughness_low",
+      "manipulated_audio": "stimuli/pilot/base_01_roughness_low.mp3",
+      "reference_parameter_value": 0.4,
+      "actual_parameter_value": 0,
+      "actual_parameter_unit": "AM depth"
+    },
+    {
+      "base_id": "base_01",
+      "characteristic": "roughness",
+      "endpoint": "high",
+      "reference_id": "base_01_roughness_reference",
+      "baseline_audio": "stimuli/pilot/base_01_roughness_reference.mp3",
+      "stimulus_id": "base_01_roughness_high",
+      "manipulated_audio": "stimuli/pilot/base_01_roughness_high.mp3",
+      "reference_parameter_value": 0.4,
+      "actual_parameter_value": 0.8,
+      "actual_parameter_unit": "AM depth"
+    },
+    {
+      "base_id": "base_01",
       "characteristic": "noisiness",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_01/noisiness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_noisiness_low"
+      "reference_id": "base_01_reference",
+      "baseline_audio": "stimuli/pilot/base_01_reference.mp3",
+      "stimulus_id": "base_01_noisiness_low",
+      "manipulated_audio": "stimuli/pilot/base_01_noisiness_low.mp3",
+      "reference_parameter_value": 30,
+      "actual_parameter_value": "no added noise",
+      "actual_parameter_unit": "dB HNR"
     },
     {
       "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
       "characteristic": "noisiness",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_01/noisiness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_noisiness_high"
+      "reference_id": "base_01_reference",
+      "baseline_audio": "stimuli/pilot/base_01_reference.mp3",
+      "stimulus_id": "base_01_noisiness_high",
+      "manipulated_audio": "stimuli/pilot/base_01_noisiness_high.mp3",
+      "reference_parameter_value": 30,
+      "actual_parameter_value": 18,
+      "actual_parameter_unit": "dB HNR"
     },
     {
       "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
       "characteristic": "pulse_frequency",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_01/pulse_frequency_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_pulse_frequency_low"
+      "reference_id": "base_01_reference",
+      "baseline_audio": "stimuli/pilot/base_01_reference.mp3",
+      "stimulus_id": "base_01_pulse_frequency_low",
+      "manipulated_audio": "stimuli/pilot/base_01_pulse_frequency_low.mp3",
+      "reference_parameter_value": 2,
+      "actual_parameter_value": 0.5,
+      "actual_parameter_unit": "Hz"
     },
     {
       "base_id": "base_01",
-      "baseline_audio": "stimuli/base_01/baseline.mp3",
       "characteristic": "pulse_frequency",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_01/pulse_frequency_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_01_pulse_frequency_high"
+      "reference_id": "base_01_reference",
+      "baseline_audio": "stimuli/pilot/base_01_reference.mp3",
+      "stimulus_id": "base_01_pulse_frequency_high",
+      "manipulated_audio": "stimuli/pilot/base_01_pulse_frequency_high.mp3",
+      "reference_parameter_value": 2,
+      "actual_parameter_value": 5,
+      "actual_parameter_unit": "Hz"
     },
     {
       "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
       "characteristic": "pitch",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_02/pitch_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_pitch_low"
+      "reference_id": "base_02_reference",
+      "baseline_audio": "stimuli/pilot/base_02_reference.mp3",
+      "stimulus_id": "base_02_pitch_low",
+      "manipulated_audio": "stimuli/pilot/base_02_pitch_low.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": -4,
+      "actual_parameter_unit": "semitones"
     },
     {
       "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
       "characteristic": "pitch",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_02/pitch_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_pitch_high"
+      "reference_id": "base_02_reference",
+      "baseline_audio": "stimuli/pilot/base_02_reference.mp3",
+      "stimulus_id": "base_02_pitch_high",
+      "manipulated_audio": "stimuli/pilot/base_02_pitch_high.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": 4,
+      "actual_parameter_unit": "semitones"
     },
     {
       "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
-      "characteristic": "roughness",
-      "endpoint": "low",
-      "manipulated_audio": "stimuli/base_02/roughness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_roughness_low"
-    },
-    {
-      "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
-      "characteristic": "roughness",
-      "endpoint": "high",
-      "manipulated_audio": "stimuli/base_02/roughness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_roughness_high"
-    },
-    {
-      "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
       "characteristic": "brightness",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_02/brightness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_brightness_low"
+      "reference_id": "base_02_reference",
+      "baseline_audio": "stimuli/pilot/base_02_reference.mp3",
+      "stimulus_id": "base_02_brightness_low",
+      "manipulated_audio": "stimuli/pilot/base_02_brightness_low.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": -6,
+      "actual_parameter_unit": "dB/oct"
     },
     {
       "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
       "characteristic": "brightness",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_02/brightness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_brightness_high"
+      "reference_id": "base_02_reference",
+      "baseline_audio": "stimuli/pilot/base_02_reference.mp3",
+      "stimulus_id": "base_02_brightness_high",
+      "manipulated_audio": "stimuli/pilot/base_02_brightness_high.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": 6,
+      "actual_parameter_unit": "dB/oct"
     },
     {
       "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
+      "characteristic": "roughness",
+      "endpoint": "low",
+      "reference_id": "base_02_roughness_reference",
+      "baseline_audio": "stimuli/pilot/base_02_roughness_reference.mp3",
+      "stimulus_id": "base_02_roughness_low",
+      "manipulated_audio": "stimuli/pilot/base_02_roughness_low.mp3",
+      "reference_parameter_value": 0.4,
+      "actual_parameter_value": 0,
+      "actual_parameter_unit": "AM depth"
+    },
+    {
+      "base_id": "base_02",
+      "characteristic": "roughness",
+      "endpoint": "high",
+      "reference_id": "base_02_roughness_reference",
+      "baseline_audio": "stimuli/pilot/base_02_roughness_reference.mp3",
+      "stimulus_id": "base_02_roughness_high",
+      "manipulated_audio": "stimuli/pilot/base_02_roughness_high.mp3",
+      "reference_parameter_value": 0.4,
+      "actual_parameter_value": 0.8,
+      "actual_parameter_unit": "AM depth"
+    },
+    {
+      "base_id": "base_02",
       "characteristic": "noisiness",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_02/noisiness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_noisiness_low"
+      "reference_id": "base_02_reference",
+      "baseline_audio": "stimuli/pilot/base_02_reference.mp3",
+      "stimulus_id": "base_02_noisiness_low",
+      "manipulated_audio": "stimuli/pilot/base_02_noisiness_low.mp3",
+      "reference_parameter_value": 30,
+      "actual_parameter_value": "no added noise",
+      "actual_parameter_unit": "dB HNR"
     },
     {
       "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
       "characteristic": "noisiness",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_02/noisiness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_noisiness_high"
+      "reference_id": "base_02_reference",
+      "baseline_audio": "stimuli/pilot/base_02_reference.mp3",
+      "stimulus_id": "base_02_noisiness_high",
+      "manipulated_audio": "stimuli/pilot/base_02_noisiness_high.mp3",
+      "reference_parameter_value": 30,
+      "actual_parameter_value": 18,
+      "actual_parameter_unit": "dB HNR"
     },
     {
       "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
       "characteristic": "pulse_frequency",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_02/pulse_frequency_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_pulse_frequency_low"
+      "reference_id": "base_02_reference",
+      "baseline_audio": "stimuli/pilot/base_02_reference.mp3",
+      "stimulus_id": "base_02_pulse_frequency_low",
+      "manipulated_audio": "stimuli/pilot/base_02_pulse_frequency_low.mp3",
+      "reference_parameter_value": 2,
+      "actual_parameter_value": 0.5,
+      "actual_parameter_unit": "Hz"
     },
     {
       "base_id": "base_02",
-      "baseline_audio": "stimuli/base_02/baseline.mp3",
       "characteristic": "pulse_frequency",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_02/pulse_frequency_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_02_pulse_frequency_high"
+      "reference_id": "base_02_reference",
+      "baseline_audio": "stimuli/pilot/base_02_reference.mp3",
+      "stimulus_id": "base_02_pulse_frequency_high",
+      "manipulated_audio": "stimuli/pilot/base_02_pulse_frequency_high.mp3",
+      "reference_parameter_value": 2,
+      "actual_parameter_value": 5,
+      "actual_parameter_unit": "Hz"
     },
     {
       "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
       "characteristic": "pitch",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_03/pitch_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_pitch_low"
+      "reference_id": "base_03_reference",
+      "baseline_audio": "stimuli/pilot/base_03_reference.mp3",
+      "stimulus_id": "base_03_pitch_low",
+      "manipulated_audio": "stimuli/pilot/base_03_pitch_low.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": -4,
+      "actual_parameter_unit": "semitones"
     },
     {
       "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
       "characteristic": "pitch",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_03/pitch_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_pitch_high"
+      "reference_id": "base_03_reference",
+      "baseline_audio": "stimuli/pilot/base_03_reference.mp3",
+      "stimulus_id": "base_03_pitch_high",
+      "manipulated_audio": "stimuli/pilot/base_03_pitch_high.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": 4,
+      "actual_parameter_unit": "semitones"
     },
     {
       "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
-      "characteristic": "roughness",
-      "endpoint": "low",
-      "manipulated_audio": "stimuli/base_03/roughness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_roughness_low"
-    },
-    {
-      "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
-      "characteristic": "roughness",
-      "endpoint": "high",
-      "manipulated_audio": "stimuli/base_03/roughness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_roughness_high"
-    },
-    {
-      "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
       "characteristic": "brightness",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_03/brightness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_brightness_low"
+      "reference_id": "base_03_reference",
+      "baseline_audio": "stimuli/pilot/base_03_reference.mp3",
+      "stimulus_id": "base_03_brightness_low",
+      "manipulated_audio": "stimuli/pilot/base_03_brightness_low.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": -6,
+      "actual_parameter_unit": "dB/oct"
     },
     {
       "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
       "characteristic": "brightness",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_03/brightness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_brightness_high"
+      "reference_id": "base_03_reference",
+      "baseline_audio": "stimuli/pilot/base_03_reference.mp3",
+      "stimulus_id": "base_03_brightness_high",
+      "manipulated_audio": "stimuli/pilot/base_03_brightness_high.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": 6,
+      "actual_parameter_unit": "dB/oct"
     },
     {
       "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
+      "characteristic": "roughness",
+      "endpoint": "low",
+      "reference_id": "base_03_roughness_reference",
+      "baseline_audio": "stimuli/pilot/base_03_roughness_reference.mp3",
+      "stimulus_id": "base_03_roughness_low",
+      "manipulated_audio": "stimuli/pilot/base_03_roughness_low.mp3",
+      "reference_parameter_value": 0.4,
+      "actual_parameter_value": 0,
+      "actual_parameter_unit": "AM depth"
+    },
+    {
+      "base_id": "base_03",
+      "characteristic": "roughness",
+      "endpoint": "high",
+      "reference_id": "base_03_roughness_reference",
+      "baseline_audio": "stimuli/pilot/base_03_roughness_reference.mp3",
+      "stimulus_id": "base_03_roughness_high",
+      "manipulated_audio": "stimuli/pilot/base_03_roughness_high.mp3",
+      "reference_parameter_value": 0.4,
+      "actual_parameter_value": 0.8,
+      "actual_parameter_unit": "AM depth"
+    },
+    {
+      "base_id": "base_03",
       "characteristic": "noisiness",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_03/noisiness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_noisiness_low"
+      "reference_id": "base_03_reference",
+      "baseline_audio": "stimuli/pilot/base_03_reference.mp3",
+      "stimulus_id": "base_03_noisiness_low",
+      "manipulated_audio": "stimuli/pilot/base_03_noisiness_low.mp3",
+      "reference_parameter_value": 30,
+      "actual_parameter_value": "no added noise",
+      "actual_parameter_unit": "dB HNR"
     },
     {
       "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
       "characteristic": "noisiness",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_03/noisiness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_noisiness_high"
+      "reference_id": "base_03_reference",
+      "baseline_audio": "stimuli/pilot/base_03_reference.mp3",
+      "stimulus_id": "base_03_noisiness_high",
+      "manipulated_audio": "stimuli/pilot/base_03_noisiness_high.mp3",
+      "reference_parameter_value": 30,
+      "actual_parameter_value": 18,
+      "actual_parameter_unit": "dB HNR"
     },
     {
       "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
       "characteristic": "pulse_frequency",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_03/pulse_frequency_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_pulse_frequency_low"
+      "reference_id": "base_03_reference",
+      "baseline_audio": "stimuli/pilot/base_03_reference.mp3",
+      "stimulus_id": "base_03_pulse_frequency_low",
+      "manipulated_audio": "stimuli/pilot/base_03_pulse_frequency_low.mp3",
+      "reference_parameter_value": 2,
+      "actual_parameter_value": 0.5,
+      "actual_parameter_unit": "Hz"
     },
     {
       "base_id": "base_03",
-      "baseline_audio": "stimuli/base_03/baseline.mp3",
       "characteristic": "pulse_frequency",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_03/pulse_frequency_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_03_pulse_frequency_high"
+      "reference_id": "base_03_reference",
+      "baseline_audio": "stimuli/pilot/base_03_reference.mp3",
+      "stimulus_id": "base_03_pulse_frequency_high",
+      "manipulated_audio": "stimuli/pilot/base_03_pulse_frequency_high.mp3",
+      "reference_parameter_value": 2,
+      "actual_parameter_value": 5,
+      "actual_parameter_unit": "Hz"
     },
     {
       "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
       "characteristic": "pitch",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_04/pitch_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_pitch_low"
+      "reference_id": "base_04_reference",
+      "baseline_audio": "stimuli/pilot/base_04_reference.mp3",
+      "stimulus_id": "base_04_pitch_low",
+      "manipulated_audio": "stimuli/pilot/base_04_pitch_low.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": -4,
+      "actual_parameter_unit": "semitones"
     },
     {
       "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
       "characteristic": "pitch",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_04/pitch_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_pitch_high"
+      "reference_id": "base_04_reference",
+      "baseline_audio": "stimuli/pilot/base_04_reference.mp3",
+      "stimulus_id": "base_04_pitch_high",
+      "manipulated_audio": "stimuli/pilot/base_04_pitch_high.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": 4,
+      "actual_parameter_unit": "semitones"
     },
     {
       "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
-      "characteristic": "roughness",
-      "endpoint": "low",
-      "manipulated_audio": "stimuli/base_04/roughness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_roughness_low"
-    },
-    {
-      "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
-      "characteristic": "roughness",
-      "endpoint": "high",
-      "manipulated_audio": "stimuli/base_04/roughness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_roughness_high"
-    },
-    {
-      "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
       "characteristic": "brightness",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_04/brightness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_brightness_low"
+      "reference_id": "base_04_reference",
+      "baseline_audio": "stimuli/pilot/base_04_reference.mp3",
+      "stimulus_id": "base_04_brightness_low",
+      "manipulated_audio": "stimuli/pilot/base_04_brightness_low.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": -6,
+      "actual_parameter_unit": "dB/oct"
     },
     {
       "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
       "characteristic": "brightness",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_04/brightness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_brightness_high"
+      "reference_id": "base_04_reference",
+      "baseline_audio": "stimuli/pilot/base_04_reference.mp3",
+      "stimulus_id": "base_04_brightness_high",
+      "manipulated_audio": "stimuli/pilot/base_04_brightness_high.mp3",
+      "reference_parameter_value": 0,
+      "actual_parameter_value": 6,
+      "actual_parameter_unit": "dB/oct"
     },
     {
       "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
+      "characteristic": "roughness",
+      "endpoint": "low",
+      "reference_id": "base_04_roughness_reference",
+      "baseline_audio": "stimuli/pilot/base_04_roughness_reference.mp3",
+      "stimulus_id": "base_04_roughness_low",
+      "manipulated_audio": "stimuli/pilot/base_04_roughness_low.mp3",
+      "reference_parameter_value": 0.4,
+      "actual_parameter_value": 0,
+      "actual_parameter_unit": "AM depth"
+    },
+    {
+      "base_id": "base_04",
+      "characteristic": "roughness",
+      "endpoint": "high",
+      "reference_id": "base_04_roughness_reference",
+      "baseline_audio": "stimuli/pilot/base_04_roughness_reference.mp3",
+      "stimulus_id": "base_04_roughness_high",
+      "manipulated_audio": "stimuli/pilot/base_04_roughness_high.mp3",
+      "reference_parameter_value": 0.4,
+      "actual_parameter_value": 0.8,
+      "actual_parameter_unit": "AM depth"
+    },
+    {
+      "base_id": "base_04",
       "characteristic": "noisiness",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_04/noisiness_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_noisiness_low"
+      "reference_id": "base_04_reference",
+      "baseline_audio": "stimuli/pilot/base_04_reference.mp3",
+      "stimulus_id": "base_04_noisiness_low",
+      "manipulated_audio": "stimuli/pilot/base_04_noisiness_low.mp3",
+      "reference_parameter_value": 30,
+      "actual_parameter_value": "no added noise",
+      "actual_parameter_unit": "dB HNR"
     },
     {
       "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
       "characteristic": "noisiness",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_04/noisiness_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_noisiness_high"
+      "reference_id": "base_04_reference",
+      "baseline_audio": "stimuli/pilot/base_04_reference.mp3",
+      "stimulus_id": "base_04_noisiness_high",
+      "manipulated_audio": "stimuli/pilot/base_04_noisiness_high.mp3",
+      "reference_parameter_value": 30,
+      "actual_parameter_value": 18,
+      "actual_parameter_unit": "dB HNR"
     },
     {
       "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
       "characteristic": "pulse_frequency",
       "endpoint": "low",
-      "manipulated_audio": "stimuli/base_04/pulse_frequency_low.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_pulse_frequency_low"
+      "reference_id": "base_04_reference",
+      "baseline_audio": "stimuli/pilot/base_04_reference.mp3",
+      "stimulus_id": "base_04_pulse_frequency_low",
+      "manipulated_audio": "stimuli/pilot/base_04_pulse_frequency_low.mp3",
+      "reference_parameter_value": 2,
+      "actual_parameter_value": 0.5,
+      "actual_parameter_unit": "Hz"
     },
     {
       "base_id": "base_04",
-      "baseline_audio": "stimuli/base_04/baseline.mp3",
       "characteristic": "pulse_frequency",
       "endpoint": "high",
-      "manipulated_audio": "stimuli/base_04/pulse_frequency_high.mp3",
-      "actual_parameter_value": null,
-      "actual_parameter_unit": null,
-      "stimulus_id": "base_04_pulse_frequency_high"
+      "reference_id": "base_04_reference",
+      "baseline_audio": "stimuli/pilot/base_04_reference.mp3",
+      "stimulus_id": "base_04_pulse_frequency_high",
+      "manipulated_audio": "stimuli/pilot/base_04_pulse_frequency_high.mp3",
+      "reference_parameter_value": 2,
+      "actual_parameter_value": 5,
+      "actual_parameter_unit": "Hz"
     }
-  ]
+  ],
+  "practice": {
+    "reference": "stimuli/pilot/practice_a.mp3",
+    "comparison": "stimuli/pilot/practice_b.mp3"
+  },
+  "volume_check": {
+    "base_id": "base_03",
+    "levels": {
+      "pitch": 3,
+      "brightness": 3,
+      "roughness": 3,
+      "noisiness": 3,
+      "pulse_frequency": 3
+    },
+    "audio": "stimuli/pilot/volume_check_amb_1.mp3"
+  }
 }

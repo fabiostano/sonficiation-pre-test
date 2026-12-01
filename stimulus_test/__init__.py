@@ -1,22 +1,27 @@
-import copy
+import hashlib
 import json
 import math
-import re
+import time
+from pathlib import Path
 
 from otree.api import *
+from otree.database import db
+from sqlalchemy import func
 
-from .catalog import load_manifest, manifest_digest, prepare_audio
-from .config import (BREAK_EVERY, CHARACTERISTICS, ENABLE_PRACTICE,
-                     MENTAL_DIMENSIONS, QUALITY_DIMENSIONS, REFERENCE_MAGNITUDE)
-from .schedule import generate_schedule
+from intro import PLAYBACK_FIELDS, PLAYBACK_INSTRUCTION, can_take_part, playback_error
+from intro.privacy import validate_recruitment_config
 
-doc = 'Auditory biofeedback pretest: representation, sound quality, and magnitude estimation.'
+from .catalog import MANIFEST_PATH, load_manifest, manifest_digest, prepare_audio, validate_distinct_audio
+from .config import CHARACTERISTICS, REFERENCE_MAGNITUDE
+from .schedule import ORDERS, PAIRS, allocate, generate_schedule, order_key
+
+doc = 'Acoustic magnitude estimation with two counterbalanced base-stimulus blocks.'
 
 
 class C(BaseConstants):
     NAME_IN_URL = 'stimulus_test'
     PLAYERS_PER_GROUP = None
-    NUM_ROUNDS = 40
+    NUM_ROUNDS = 22
     REFERENCE_MAGNITUDE = REFERENCE_MAGNITUDE
 
 
@@ -28,159 +33,232 @@ class Group(BaseGroup):
     pass
 
 
-def validate_dimensions():
-    seen = set()
-    for dimension in MENTAL_DIMENSIONS:
-        name = dimension.get('field', '')
-        if not re.fullmatch(r'(mental_[a-z_]+|attentional_[a-z_]+)', name) or name in seen:
-            raise ValueError(f'Mental dimension fields must have unique mental_/attentional_ names: {name!r}')
-        for key in ('label', 'question', 'left', 'center', 'right'):
-            if not isinstance(dimension.get(key), str) or not dimension[key]:
-                raise ValueError(f'Mental dimension {name} requires {key}.')
-        if not isinstance(dimension.get('enabled'), bool):
-            raise ValueError(f'Mental dimension {name} requires enabled=True or False.')
-        seen.add(name)
-
-
-validate_dimensions()
+QUALITY = ['pleasantness', 'annoyance', 'comfort']
 
 
 class Player(BasePlayer):
-    trial_index = models.IntegerField()
-    block_index = models.IntegerField()
-    base_id = models.StringField()
-    characteristic = models.StringField()
-    endpoint = models.StringField()
-    endpoint_position = models.IntegerField()
-    baseline_audio = models.LongStringField()
-    manipulated_audio = models.LongStringField()
-    baseline_playback = models.LongStringField()
-    manipulated_playback = models.LongStringField()
-    stimulus_id = models.StringField()
-    actual_parameter_value = models.StringField()
-    actual_parameter_unit = models.StringField()
-    manifest_version = models.StringField()
-    manifest_sha256 = models.StringField()
-    dimension_config_json = models.LongStringField()
-
-    # All configured dimensions get separate exported columns, including disabled ones.
-    for dimension in MENTAL_DIMENSIONS:
-        locals()[dimension['field']] = models.IntegerField(
-            label=dimension['question'], choices=list(range(-3, 4)),
-            widget=widgets.RadioSelectHorizontal,
-        )
-    if MENTAL_DIMENSIONS:
-        del dimension
-
-    annoyance = models.IntegerField(choices=list(range(1, 8)), widget=widgets.RadioSelectHorizontal)
-    pleasantness = models.IntegerField(choices=list(range(1, 8)), widget=widgets.RadioSelectHorizontal)
     magnitude_estimate = models.FloatField(label='Your estimate for Sound B')
-    reference_magnitude = models.IntegerField(initial=100)
-    assessments_saved = models.BooleanField(initial=False)
+    discrimination = models.StringField(choices=[str(value) for value in range(1, 6)],
+                                        widget=widgets.RadioSelectHorizontal)
+    unintended_changes = models.LongStringField(blank=True)  # Historical questionnaire responses.
+    started_at = models.FloatField()
+    response_time_s = models.FloatField()
+    reference_playbacks = models.IntegerField(blank=True, min=0)
+    comparison_playbacks = models.IntegerField(blank=True, min=0)
+    pleasantness = models.IntegerField(choices=list(range(1, 6)), widget=widgets.RadioSelectHorizontal)
+    annoyance = models.IntegerField(choices=list(range(1, 6)), widget=widgets.RadioSelectHorizontal)
+    comfort = models.IntegerField(choices=list(range(1, 6)), widget=widgets.RadioSelectHorizontal)
     trial_completed = models.BooleanField(initial=False)
 
 
 def magnitude_estimate_error_message(player, value):
-    if not math.isfinite(value) or value <= 0:
-        return 'Enter a positive, finite number. You may use decimals; 100 means no perceived difference.'
+    if not math.isfinite(value) or value < 0:
+        return 'Enter a finite number of zero or greater. Decimals are allowed.'
+
+
+def configure_session(session):
+    config = session.config
+    quota = config.get('participants_per_order', 3)
+    if type(quota) is not int or quota < 1:
+        raise ValueError('participants_per_order must be a positive integer.')
+    pair = config.get('base_pair')
+    if pair is not None and (not isinstance(pair, (list, tuple)) or tuple(pair) not in PAIRS):
+        raise ValueError('base_pair must be one of the six configured base pairs.')
+    pilot = session.is_demo or config.get('pilot', False)
+    path = Path(config.get('manifest_path') or MANIFEST_PATH)
+    manifest = load_manifest(path)
+    aliases = prepare_audio(manifest)
+    if not pilot:
+        validate_distinct_audio(manifest, aliases)
+        validate_recruitment_config(config)
+    stale_minutes = config.get('incomplete_after_minutes', 60)
+    if type(stale_minutes) is not int or stale_minutes < 1:
+        raise ValueError('incomplete_after_minutes must be a positive integer.')
+    session.pretest = dict(manifest=manifest, aliases=aliases, manifest_sha256=manifest_digest(manifest),
+                           pilot=pilot, cohort=config.get('allocation_cohort', 'acoustic-pretest'),
+                           quota=quota, stale_minutes=stale_minutes)
+
+
+def cohort_subsessions(session):
+    setup = session.pretest
+    for other in Subsession.objects_filter(round_number=1):
+        previous = other.session.vars.get('pretest')
+        if other.session == session or (not setup['pilot'] and previous and not previous['pilot']
+                                       and previous['cohort'] == setup['cohort']):
+            yield other
+
+
+def hold_allocation_lock(cohort):
+    # PostgreSQL can create multiple recruitment sessions concurrently.
+    # SQLite serializes oTree's session insert transaction itself.
+    if db._db.get_bind().dialect.name == 'postgresql':
+        key = int.from_bytes(hashlib.sha256(cohort.encode()).digest()[:8], 'big', signed=True)
+        db.query(func.pg_advisory_xact_lock(key)).scalar()
 
 
 def creating_session(subsession):
+    if subsession.round_number != 1:
+        return
     session = subsession.session
-    if subsession.round_number == 1:
-        manifest = load_manifest()
-        aliases = prepare_audio(manifest)  # Fails clearly for the researcher if any MP3 is missing.
-        session.stimulus_manifest = manifest
-        session.mental_dimensions = copy.deepcopy([item for item in MENTAL_DIMENSIONS if item['enabled']])
-        session.enable_practice = session.config.get('enable_practice', ENABLE_PRACTICE)
-        session.break_every = session.config.get('break_every', BREAK_EVERY)
-        if not isinstance(session.enable_practice, bool):
-            raise ValueError('enable_practice must be True or False.')
-        if (isinstance(session.break_every, bool) or not isinstance(session.break_every, int)
-                or session.break_every < 0 or session.break_every % 2):
-            raise ValueError('break_every must be 0 (disabled) or a positive even number, to keep pairs together.')
-        digest = manifest_digest(manifest)
-        for player in subsession.get_players():
-            schedule = generate_schedule(manifest)
-            for trial in schedule:
-                trial.update(baseline_playback=aliases[trial['baseline_audio']],
-                             manipulated_playback=aliases[trial['manipulated_audio']],
-                             manifest_version=manifest['version'], manifest_sha256=digest,
-                             dimension_config_json=json.dumps(session.mental_dimensions, ensure_ascii=False))
-            player.participant.trial_schedule = schedule
-            player.participant.practice_audio = schedule[0]['baseline_playback']
-    for player in subsession.get_players():
-        trial = player.participant.trial_schedule[subsession.round_number - 1]
-        for name in ('trial_index', 'block_index', 'base_id', 'characteristic', 'endpoint',
-                     'endpoint_position', 'baseline_audio', 'manipulated_audio',
-                     'baseline_playback', 'manipulated_playback', 'manifest_version',
-                     'manifest_sha256', 'dimension_config_json'):
-            setattr(player, name, trial[name])
-        for name in ('stimulus_id', 'actual_parameter_value', 'actual_parameter_unit'):
-            value = trial.get(name)
-            setattr(player, name, '' if value is None else str(value))
+    configure_session(session)
+    setup = session.pretest
+    players = subsession.get_players()
+    existing = []
+    if not setup['pilot']:
+        hold_allocation_lock(setup['cohort'])
+        for other in cohort_subsessions(session):
+            if other.session == session:
+                continue
+            if other.session.pretest['manifest_sha256'] != setup['manifest_sha256']:
+                raise ValueError('Use a new allocation_cohort when changing the stimulus manifest.')
+            existing.extend(p.participant.base_order for p in other.get_players()
+                            if p.participant.base_order and not p.participant.allocation_disposition)
+    pair = session.config.get('base_pair')
+    orders = allocate(len(players), existing, setup['quota'], pilot=setup['pilot'],
+                      pair=tuple(pair) if pair else None)
+    for player, order in zip(players, orders):
+        pp = player.participant
+        pp.base_order = list(order)
+        pp.allocation_disposition = ''
+        pp.trial_schedule = generate_schedule(setup['manifest'], order)
+        pp.catch_results = []
+        pp.pretest_completed = False
 
 
-def audio_context(player):
-    return dict(audio_a=player.baseline_playback, audio_b=player.manipulated_playback,
-                audio_key=f'{player.participant.code}-{player.trial_index}')
+def allocation_status(participant, cutoff):
+    if participant.allocation_disposition:
+        return participant.allocation_disposition
+    if participant.pretest_completed:
+        return 'completed'
+    if not participant.visited:
+        return 'reserved'
+    last = participant._last_request_timestamp or participant._last_page_timestamp
+    return 'inactive' if last and last < cutoff else 'in_progress'
 
 
-class Representation(Page):
-    form_model = 'player'
+def vars_for_admin_report(subsession):
+    setup = subsession.session.vars.get('pretest')
+    if not setup:
+        return dict(cohort='', pilot=False, quota=0, orders=[], participants=[])
+    statuses = ('reserved', 'in_progress', 'inactive', 'completed', 'declined', 'released', 'excluded',
+                'hearing_ineligible', 'equipment_ineligible', 'withdrawn')
+    orders = {order: dict(order=order_key(order), **dict.fromkeys(statuses, 0)) for order in ORDERS}
+    participants = []
+    cutoff = time.time() - setup['stale_minutes'] * 60
+    for group in cohort_subsessions(subsession.session):
+        for player in group.get_players():
+            pp = player.participant
+            status = allocation_status(pp, cutoff)
+            order = tuple(pp.base_order)
+            orders[order][status] += 1
+            participants.append(dict(code=pp.code, order=order_key(order), status=status))
+    for row in orders.values():
+        row['available'] = max(0, setup['quota'] - sum(row[key] for key in statuses[:4]))
+    return dict(cohort=setup['cohort'], pilot=setup['pilot'], quota=setup['quota'],
+                orders=list(orders.values()), participants=participants)
 
-    @staticmethod
-    def get_form_fields(player):
-        return [item['field'] for item in player.session.mental_dimensions] + ['annoyance', 'pleasantness']
 
-    @staticmethod
-    def vars_for_template(player):
-        return dict(audio_context(player), dimensions=player.session.mental_dimensions,
-                    quality_dimensions=QUALITY_DIMENSIONS, progress=(player.trial_index - 1) * 100 / C.NUM_ROUNDS)
-
-    @staticmethod
-    def before_next_page(player, timeout_happened):
-        player.assessments_saved = True
+def trial_for(player):
+    return player.participant.trial_schedule[player.round_number - 1]
 
 
 class Magnitude(Page):
     form_model = 'player'
-    form_fields = ['magnitude_estimate']
+
+    @staticmethod
+    def is_displayed(player):
+        return can_take_part(player.participant)
+
+    @staticmethod
+    def get_form_fields(player):
+        fields = ['magnitude_estimate', *PLAYBACK_FIELDS]
+        if player.session.config.get('collect_discrimination', True):
+            fields.append('discrimination')
+        return fields
+
+    @staticmethod
+    def error_message(player, values):
+        return playback_error(values)
 
     @staticmethod
     def vars_for_template(player):
-        return dict(audio_context(player), characteristic_info=CHARACTERISTICS[player.characteristic],
-                    progress=(player.trial_index - 1) * 100 / C.NUM_ROUNDS)
+        trial = trial_for(player)
+        setup = player.session.pretest
+        aliases = setup['aliases']
+        if player.field_maybe_none('started_at') is None:
+            player.started_at = time.time()
+        return dict(trial=trial, characteristic_info=CHARACTERISTICS[trial['characteristic']],
+                    audio_a=aliases[trial['baseline_audio']], audio_b=aliases[trial['manipulated_audio']],
+                    progress=(player.round_number - 1) * 100 / C.NUM_ROUNDS,
+                    comparison_number=player.round_number, comparison_total=C.NUM_ROUNDS,
+                    playback_key=f'{player.participant.code}-{player.round_number}',
+                    playback_instruction=PLAYBACK_INSTRUCTION,
+                    show_discrimination=player.session.config.get('collect_discrimination', True))
 
     @staticmethod
     def before_next_page(player, timeout_happened):
+        started = player.field_maybe_none('started_at')
+        if started is not None:
+            player.response_time_s = round(max(0, time.time() - started), 3)
         player.trial_completed = True
+        trial = trial_for(player)
+        if trial['endpoint'] == 'catch':
+            pp = player.participant
+            pp.catch_results = pp.catch_results + [dict(
+                trial_index=trial['trial_index'], estimate=player.magnitude_estimate,
+                absolute_error=abs(player.magnitude_estimate - REFERENCE_MAGNITUDE),
+                discrimination=player.field_maybe_none('discrimination'))]
 
 
-class Break(Page):
+class BaseEvaluation(Page):
+    form_model = 'player'
+    form_fields = QUALITY
+
     @staticmethod
     def is_displayed(player):
-        interval = player.session.break_every
-        return bool(interval and player.round_number < C.NUM_ROUNDS and player.round_number % interval == 0)
+        return can_take_part(player.participant) and player.round_number in (11, 22)
+
+    @staticmethod
+    def vars_for_template(player):
+        trial = trial_for(player)
+        setup = player.session.pretest
+        base = setup['manifest']['bases'][trial['base_id']]
+        return dict(audio=setup['aliases'][base['audio']], base_number=trial['block_index'])
+
+    @staticmethod
+    def before_next_page(player, timeout_happened):
+        if player.round_number == C.NUM_ROUNDS:
+            player.participant.pretest_completed = True
 
 
-EXPORT_FIELDS = [
-    'trial_index', 'block_index', 'base_id', 'characteristic', 'endpoint', 'endpoint_position',
-    'baseline_audio', 'manipulated_audio', 'baseline_playback', 'manipulated_playback',
-    'stimulus_id', 'actual_parameter_value', 'actual_parameter_unit',
-    'manifest_version', 'manifest_sha256', 'dimension_config_json',
-    'reference_magnitude', 'magnitude_estimate',
-] + [item['field'] for item in MENTAL_DIMENSIONS] + [
-    'annoyance', 'pleasantness', 'assessments_saved', 'trial_completed',
-]
+TRIAL_FIELDS = ['base_id', 'block_index', 'characteristic', 'endpoint', 'reference_id', 'stimulus_id',
+                'baseline_audio', 'manipulated_audio', 'reference_parameter_value', 'actual_parameter_value',
+                'actual_parameter_unit', 'trial_index', 'main_trial_index', 'mini_block', 'endpoint_position',
+                'ask_specificity']
+RESPONSE_FIELDS = ['magnitude_estimate', 'trial_completed', 'reference_playbacks', 'comparison_playbacks',
+                   'response_time_s', 'discrimination', 'unintended_changes', *QUALITY]
+PARTICIPANT_FIELDS = ['prolific_id', 'audio_setup', 'listening_device', 'age', 'gender',
+                      'music_experience', 'technical_issues', 'allocation_disposition',
+                      'consent_notice_version']
 
 
 def custom_export(players):
-    yield ['session_code', 'participant_code', 'tester_id'] + EXPORT_FIELDS
+    yield ['session_code', 'participant_code', 'allocation_cohort', 'pilot', 'pairing', 'base_order',
+           'completed', 'catch_results', 'manifest_version', 'manifest_sha256', 'reference_magnitude',
+           *PARTICIPANT_FIELDS, *TRIAL_FIELDS, *RESPONSE_FIELDS]
     for player in players:
-        yield [player.session.code, player.participant.code, player.participant.label] + [
-            player.field_maybe_none(name) for name in EXPORT_FIELDS
-        ]
+        pp = player.participant
+        if (not pp.vars.get('trial_schedule') or pp.vars.get('screening_outcome')
+                or pp.allocation_disposition in ('declined', 'withdrawn')):
+            continue
+        setup = player.session.pretest
+        trial = trial_for(player)
+        yield [player.session.code, pp.code, setup['cohort'], setup['pilot'], order_key(sorted(pp.base_order)),
+               order_key(pp.base_order), pp.pretest_completed, json.dumps(pp.catch_results),
+               setup['manifest']['version'], setup['manifest_sha256'], REFERENCE_MAGNITUDE,
+               *(pp.vars.get(name) for name in PARTICIPANT_FIELDS),
+               *(trial.get(name) for name in TRIAL_FIELDS),
+               *(player.field_maybe_none(name) for name in RESPONSE_FIELDS)]
 
 
-page_sequence = [Representation, Magnitude, Break]
+page_sequence = [Magnitude, BaseEvaluation]

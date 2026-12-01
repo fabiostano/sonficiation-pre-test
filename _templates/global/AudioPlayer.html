@@ -1,0 +1,9 @@
+<button type="button" class="audio-button" data-play aria-pressed="false" aria-label="Play {{ sound_label }}" hidden>
+    {{ include 'global/PlaybackIcons.html' }}
+    <span>{{ sound_label }}</span>
+</button>
+<audio controls controlslist="nodownload noplaybackrate" preload="none" aria-label="{{ sound_label }}">
+    <source src="{{ static sound_file }}" type="audio/mpeg">
+    Your browser does not support audio playback.
+</audio>
+<p class="audio-error" hidden role="alert">{{ sound_label }} could not be loaded or decoded. Please contact the researcher.</p>

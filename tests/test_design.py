@@ -1,87 +1,53 @@
-import copy
 import json
 import random
 import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
-from unittest.mock import patch
 
-from stimulus_test.catalog import (ManifestError, audio_paths, load_manifest,
-                                   static_path, validate_audio_files)
-from stimulus_test.config import BASE_IDS, CHARACTERISTICS
-from stimulus_test.schedule import generate_schedule
+from stimulus_test.catalog import ManifestError, load_manifest, validate_audio_files
+from stimulus_test.schedule import ORDERS, allocate, generate_schedule
 
 
 class DesignTests(unittest.TestCase):
-    def setUp(self):
-        self.manifest = load_manifest()
+    def test_default_allocation_and_replacement(self):
+        orders = allocate(36, [], quota=3, rng=random.Random(15))
+        self.assertEqual(Counter(orders), dict.fromkeys(ORDERS, 3))
+        self.assertEqual(Counter(base for order in orders for base in order), dict.fromkeys(
+            ['base_01', 'base_02', 'base_03', 'base_04'], 18))
+        released = orders.pop(5)
+        self.assertEqual(allocate(1, orders, quota=3), [released])
+        with self.assertRaisesRegex(ValueError, 'full'):
+            allocate(2, orders, quota=3)
 
-    def test_manifest_has_40_comparisons_and_44_paths(self):
-        self.assertEqual(len(self.manifest['stimuli']), 40)
-        self.assertEqual(len(audio_paths(self.manifest)), 44)
+    def test_all_trials_keep_pairs_together_with_two_identical_catches(self):
+        manifest = load_manifest()
+        for order in ORDERS:
+            trials = generate_schedule(manifest, order, rng=random.Random(24))
+            self.assertEqual(len(trials), 22)
+            for base, block in zip(order, (trials[:11], trials[11:])):
+                self.assertEqual({t['base_id'] for t in block}, {base})
+                scored = [t for t in block if t['endpoint'] != 'catch']
+                self.assertEqual(len(scored), 10)
+                for i in range(0, 10, 2):
+                    first, second = scored[i:i+2]
+                    self.assertEqual(first['characteristic'], second['characteristic'])
+                    self.assertEqual(second['trial_index'], first['trial_index'] + 1)
+                    self.assertEqual({first['endpoint'], second['endpoint']}, {'low', 'high'})
+                catch, = [t for t in block if t['endpoint'] == 'catch']
+                self.assertEqual(catch['baseline_audio'], catch['manipulated_audio'])
+                self.assertEqual(catch['reference_id'], catch['stimulus_id'])
+                self.assertIsNone(catch['main_trial_index'])
 
-    def test_balanced_adjacent_blocks_over_100_schedules(self):
-        signatures = set()
-        for seed in range(100):
-            schedule = generate_schedule(self.manifest, random.Random(seed))
-            self.assertEqual(len(schedule), 40)
-            self.assertEqual(len({(t['base_id'], t['characteristic'], t['endpoint']) for t in schedule}), 40)
-            first_counts = Counter()
-            for index in range(0, 40, 2):
-                first, second = schedule[index:index + 2]
-                self.assertEqual((first['base_id'], first['characteristic']),
-                                 (second['base_id'], second['characteristic']))
-                self.assertEqual({first['endpoint'], second['endpoint']}, {'low', 'high'})
-                self.assertEqual((first['endpoint_position'], second['endpoint_position']), (1, 2))
-                self.assertEqual((first['block_index'], second['block_index']), (index // 2 + 1,) * 2)
-                first_counts[first['characteristic'], first['endpoint']] += 1
-            for char in CHARACTERISTICS:
-                self.assertEqual(first_counts[char, 'high'], 2)
-                self.assertEqual(first_counts[char, 'low'], 2)
-            for index, trial in enumerate(schedule, 1):
-                self.assertEqual(trial['trial_index'], index)
-                self.assertEqual(trial['baseline_audio'], f'stimuli/{trial["base_id"]}/baseline.mp3')
-                self.assertIn(trial['base_id'], BASE_IDS)
-            signatures.add(tuple(t['stimulus_id'] for t in schedule))
-        self.assertGreater(len(signatures), 90)
-
-    def write_manifest(self, manifest, directory):
-        path = Path(directory) / 'manifest.json'
-        path.write_text(json.dumps(manifest))
-        return path
-
-    def test_optional_metadata_can_be_omitted(self):
-        for row in self.manifest['stimuli']:
-            for key in ('actual_parameter_value', 'actual_parameter_unit', 'stimulus_id'):
-                row.pop(key)
-        with tempfile.TemporaryDirectory() as directory:
-            self.assertEqual(len(load_manifest(self.write_manifest(self.manifest, directory))['stimuli']), 40)
-
-    def test_invalid_manifests_report_errors(self):
-        variants = []
-        missing = copy.deepcopy(self.manifest)
-        missing['stimuli'].pop()
-        variants.append(missing)
-        duplicate = copy.deepcopy(self.manifest)
-        duplicate['stimuli'][-1] = duplicate['stimuli'][0]
-        variants.append(duplicate)
-        wrong_baseline = copy.deepcopy(self.manifest)
-        wrong_baseline['stimuli'][0]['baseline_audio'] = 'stimuli/base_02/baseline.mp3'
-        variants.append(wrong_baseline)
-        for variant in variants:
-            with self.subTest(), tempfile.TemporaryDirectory() as directory:
-                with self.assertRaises(ManifestError):
-                    load_manifest(self.write_manifest(variant, directory))
-
-    def test_invalid_or_escaping_paths(self):
-        for path in ['/tmp/x.mp3', '../x.mp3', 'x.wav', '', 'x\\y.mp3']:
-            with self.subTest(path=path), self.assertRaises(ManifestError):
-                static_path(path)
-
-    def test_all_missing_files_are_reported_and_never_created(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaisesRegex(ManifestError, 'Missing 44 of 44') as error:
-                validate_audio_files(self.manifest, Path(directory))
-            self.assertIn('base_04/roughness_high.mp3', str(error.exception))
-            self.assertEqual(list(Path(directory).iterdir()), [])
+    def test_manifest_has_characteristic_references_and_practice(self):
+        manifest = load_manifest()
+        validate_audio_files(manifest)
+        references = {row['characteristic']: row['reference_id'] for row in manifest['stimuli']
+                      if row['base_id'] == 'base_01'}
+        self.assertNotEqual(references['roughness'], references['pitch'])
+        manifest['stimuli'][1]['baseline_audio'] = 'stimuli/incorrect.mp3'
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'manifest.json'
+            path.write_text(json.dumps(manifest), encoding='utf-8')
+            with self.assertRaisesRegex(ManifestError, 'share a reference'):
+                load_manifest(path)

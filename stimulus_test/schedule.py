@@ -1,24 +1,60 @@
-"""Pure block randomization: every characteristic has two high-first bases."""
+"""Counterbalanced allocation and persistent trial schedules."""
 
-import random
+from collections import Counter
+from itertools import combinations
+from random import SystemRandom
 
 from .config import BASE_IDS, CHARACTERISTICS
 
+PAIRS = tuple(combinations(BASE_IDS, 2))
+ORDERS = tuple(order for pair in PAIRS for order in (pair, pair[::-1]))
 
-def generate_schedule(manifest, rng=None):
-    rng = rng or random.SystemRandom()
+
+def order_key(order):
+    return '-'.join(order)
+
+
+def allocate(size, existing, quota, rng=None, pilot=False, pair=None):
+    rng = rng or SystemRandom()
+    eligible_orders = (pair, pair[::-1]) if pair else ORDERS
+    counts = Counter(map(tuple, existing))
+    orders = []
+    for _ in range(size):
+        available = [order for order in eligible_orders if pilot or counts[order] < quota]
+        if not available:
+            raise ValueError('Allocation is full. Increase participants_per_order or release unused places.')
+        def load(order):
+            return counts[order] + counts[order[::-1]], counts[order]
+        balance = min(map(load, available))
+        order = rng.choice([order for order in available if load(order) == balance])
+        orders.append(order)
+        counts[order] += 1
+    return orders
+
+
+def generate_schedule(manifest, order, rng=None):
+    rng = rng or SystemRandom()
     lookup = {(row['base_id'], row['characteristic'], row['endpoint']): row
               for row in manifest['stimuli']}
-    blocks = []
-    for characteristic in CHARACTERISTICS:
-        high_first_bases = set(rng.sample(list(BASE_IDS), 2))
-        for base_id in BASE_IDS:
-            endpoints = ('high', 'low') if base_id in high_first_bases else ('low', 'high')
-            blocks.append([lookup[base_id, characteristic, endpoint].copy() for endpoint in endpoints])
-    rng.shuffle(blocks)
     schedule = []
-    for block_index, block in enumerate(blocks, 1):
-        for endpoint_position, trial in enumerate(block, 1):
-            schedule.append(dict(trial, trial_index=len(schedule) + 1,
-                                 block_index=block_index, endpoint_position=endpoint_position))
+    main_position = 0
+    for block, base_id in enumerate(order, 1):
+        characteristics = list(CHARACTERISTICS)
+        rng.shuffle(characteristics)
+        catch_after = rng.randrange(1, 5)
+        for mini_block, characteristic in enumerate(characteristics, 1):
+            endpoints = ['low', 'high']
+            rng.shuffle(endpoints)
+            for position, endpoint in enumerate(endpoints, 1):
+                row = lookup[base_id, characteristic, endpoint]
+                schedule.append(dict(row, trial_index=len(schedule) + 1, block_index=block,
+                                     mini_block=mini_block, endpoint_position=position,
+                                     main_trial_index=main_position + 1))
+                main_position += 1
+            if mini_block == catch_after:
+                schedule.append(dict(row, trial_index=len(schedule) + 1, block_index=block,
+                                     mini_block=mini_block, endpoint_position=3, main_trial_index=None,
+                                     endpoint='catch',
+                                     manipulated_audio=row['baseline_audio'], stimulus_id=row['reference_id'],
+                                     actual_parameter_value=row.get('reference_parameter_value')))
     return schedule

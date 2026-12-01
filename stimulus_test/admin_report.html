@@ -1,0 +1,21 @@
+<h3>Allocation for {{ cohort }}</h3>
+{{ if pilot }}<p>Pilot session. These places do not count toward collection quotas.</p>
+{{ else }}<p>Target {{ quota }} analyzable participants per order. Reserved and inactive places count until released.</p>{{ endif }}
+<div class="table-responsive">
+<table class="table table-sm">
+    <thead><tr><th>Order</th><th>Reserved</th><th>In progress</th><th>Inactive</th><th>Completed</th>
+        <th>Declined</th><th>Released</th><th>Excluded</th><th>Hearing screen-out</th>
+        <th>Equipment screen-out</th><th>Withdrawn</th><th>Available</th></tr></thead>
+    <tbody>
+    {{ for row in orders }}
+    <tr><td>{{ row.order }}</td><td>{{ row.reserved }}</td><td>{{ row.in_progress }}</td>
+        <td>{{ row.inactive }}</td><td>{{ row.completed }}</td><td>{{ row.declined }}</td>
+        <td>{{ row.released }}</td><td>{{ row.excluded }}</td><td>{{ row.hearing_ineligible }}</td>
+        <td>{{ row.equipment_ineligible }}</td><td>{{ row.withdrawn }}</td><td>{{ row.available }}</td></tr>
+    {{ endfor }}
+    </tbody>
+</table>
+</div>
+<details><summary>Participant places</summary>
+    <ul>{{ for row in participants }}<li>{{ row.code }} · {{ row.order }} · {{ row.status }}</li>{{ endfor }}</ul>
+</details>

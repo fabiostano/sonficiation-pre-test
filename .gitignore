@@ -10,4 +10,5 @@ _static/.DS_Store
 _static_root/
 __temp_*/
 _static/stimuli/prepared/
+outputs/
 

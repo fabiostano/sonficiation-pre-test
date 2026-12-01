@@ -44,11 +44,31 @@ def load_manifest(path=MANIFEST_PATH):
         raise ManifestError('Manifest requires a nonempty version string.')
     expected = {(base, char, endpoint) for base in BASE_IDS
                 for char in CHARACTERISTICS for endpoint in ENDPOINTS}
-    seen, baselines, manipulated_paths, stimulus_ids = set(), {}, set(), set()
+    if not isinstance(manifest.get('bases'), dict) or set(manifest['bases']) != set(BASE_IDS):
+        raise ManifestError('Manifest requires one original base entry for each of the four base IDs.')
+    for base in manifest['bases'].values():
+        if not isinstance(base, dict):
+            raise ManifestError('Each original base entry must be an object.')
+        static_path(base.get('audio'))
+        evaluation_levels = dict.fromkeys(CHARACTERISTICS, 1)
+        evaluation_levels.update(pitch=3, brightness=3)
+        if base.get('levels') != evaluation_levels:
+            raise ManifestError('Base evaluations require pitch and brightness at 3 and all other levels at 1.')
+    practice = manifest.get('practice')
+    if not isinstance(practice, dict) or not {'reference', 'comparison'} <= practice.keys():
+        raise ManifestError('Manifest requires separate practice reference and comparison audio.')
+    for key in ('reference', 'comparison'):
+        static_path(practice[key])
+    volume = manifest.get('volume_check')
+    if not isinstance(volume, dict) or volume.get('base_id') != 'base_03' or volume.get('levels') != dict.fromkeys(CHARACTERISTICS, 3):
+        raise ManifestError('The volume check must use the amb_1 base with all levels set to 3.')
+    static_path(volume.get('audio'))
+    seen, baselines, manipulated_paths, stimulus_ids, refs = set(), {}, set(), set(), {}
     for index, row in enumerate(manifest['stimuli'], 1):
         if not isinstance(row, dict):
             raise ManifestError(f'Stimulus {index} must be an object.')
-        required = ('base_id', 'characteristic', 'endpoint', 'baseline_audio', 'manipulated_audio')
+        required = ('base_id', 'characteristic', 'endpoint', 'baseline_audio', 'manipulated_audio',
+                    'reference_id', 'stimulus_id')
         if any(not isinstance(row.get(key), str) or not row[key] for key in required):
             raise ManifestError(f'Stimulus {index} requires {", ".join(required)}.')
         combination = (row['base_id'], row['characteristic'], row['endpoint'])
@@ -57,8 +77,11 @@ def load_manifest(path=MANIFEST_PATH):
         seen.add(combination)
         for key in ('baseline_audio', 'manipulated_audio'):
             static_path(row[key])
-        if baselines.setdefault(row['base_id'], row['baseline_audio']) != row['baseline_audio']:
-            raise ManifestError(f'All comparisons for {row["base_id"]} must use the same baseline.')
+        ref = (row['reference_id'], row['baseline_audio'], row.get('reference_parameter_value'))
+        if baselines.setdefault(combination[:2], ref) != ref:
+            raise ManifestError(f'Low and high must share a reference for {combination[:2]}.')
+        if refs.setdefault(row['reference_id'], row['baseline_audio']) != row['baseline_audio']:
+            raise ManifestError('Each reference ID must identify a single audio file.')
         if row['manipulated_audio'] in manipulated_paths:
             raise ManifestError(f'Manipulated MP3 paths must be unique: {row["manipulated_audio"]}')
         manipulated_paths.add(row['manipulated_audio'])
@@ -67,21 +90,37 @@ def load_manifest(path=MANIFEST_PATH):
             if not isinstance(stimulus_id, str) or not stimulus_id or stimulus_id in stimulus_ids:
                 raise ManifestError('Optional stimulus_id values must be nonempty, unique strings.')
             stimulus_ids.add(stimulus_id)
-        for key in ('actual_parameter_value', 'actual_parameter_unit'):
+        for key in ('reference_parameter_value', 'actual_parameter_value', 'actual_parameter_unit'):
             value = row.get(key)
             if value is not None and (isinstance(value, (list, dict, bool)) or
                                       (isinstance(value, float) and not math.isfinite(value))):
                 raise ManifestError(f'{key} must be a scalar value or null.')
     if seen != expected:
         raise ManifestError(f'Expected exactly 40 comparisons. Missing combinations: {sorted(expected - seen)}')
-    if len(set(baselines.values())) != 4 or set(baselines.values()) & manipulated_paths:
-        raise ManifestError('The design requires 4 distinct baseline paths and 40 distinct comparison paths.')
+    if set(refs.values()) & manipulated_paths or set(refs) & stimulus_ids:
+        raise ManifestError('Reference and endpoint paths and IDs must be distinct.')
+    study_audio = set(refs.values()) | manipulated_paths | {base['audio'] for base in manifest['bases'].values()}
+    if {practice['reference'], practice['comparison']} & study_audio:
+        raise ManifestError('Practice audio must be separate from study audio.')
     return manifest
 
 
 def audio_paths(manifest):
-    return sorted({row[key] for row in manifest['stimuli']
-                   for key in ('baseline_audio', 'manipulated_audio')})
+    return sorted({row[key] for row in manifest['stimuli'] for key in ('baseline_audio', 'manipulated_audio')}
+                  | {row['audio'] for row in manifest['bases'].values()}
+                  | {manifest['practice'][key] for key in ('reference', 'comparison')}
+                  | {manifest['volume_check']['audio']})
+
+
+def validate_distinct_audio(manifest, aliases):
+    if manifest.get('pilot_only'):
+        raise ManifestError('This manifest is configured for the pilot. Supply the approved collection manifest.')
+    originals = [aliases[row['audio']] for row in manifest['bases'].values()]
+    if len(set(originals)) != len(originals):
+        raise ManifestError('The four base stimuli must have distinct audio.')
+    for row in manifest['stimuli']:
+        if aliases[row['baseline_audio']] == aliases[row['manipulated_audio']]:
+            raise ManifestError(f'{row["stimulus_id"]} duplicates its reference.')
 
 
 def validate_audio_files(manifest, static_root=STATIC_ROOT):
@@ -90,7 +129,7 @@ def validate_audio_files(manifest, static_root=STATIC_ROOT):
              if static_path(path, static_root).is_file() and static_path(path, static_root).stat().st_size == 0]
     errors = []
     if missing:
-        errors.append(f'Missing {len(missing)} of 44 required MP3 files:\n' +
+        errors.append(f'Missing {len(missing)} of {len(audio_paths(manifest))} required MP3 files:\n' +
                       '\n'.join(f'  _static/{path}' for path in missing))
     if empty:
         errors.append('Empty MP3 files:\n' + '\n'.join(f'  _static/{path}' for path in empty))

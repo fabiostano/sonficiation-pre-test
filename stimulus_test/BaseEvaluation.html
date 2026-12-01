@@ -1,0 +1,26 @@
+{{ extends 'global/Page.html' }}
+{{ block title }}Evaluate the base sound{{ endblock }}
+{{ block content }}
+<p>Listen to the base sound from set {{ base_number }}. Rate that sound on each scale from 1 to 5.</p>
+<section class="audio-card volume-check">
+    {{ with sound_file = audio }}{{ with sound_label = 'Base sound' }}
+        {{ include 'global/AudioPlayer.html' }}
+    {{ endwith }}{{ endwith }}
+</section>
+<fieldset class="rating-question">
+    <legend>How pleasant was this sound?</legend>
+    <div class="segmented-scale five-options">{{ formfield 'pleasantness' label='' }}</div>
+    <div class="rating-anchors"><span>Not at all pleasant</span><span>Very pleasant</span></div>
+</fieldset>
+<fieldset class="rating-question">
+    <legend>How annoying was this sound?</legend>
+    <div class="segmented-scale five-options">{{ formfield 'annoyance' label='' }}</div>
+    <div class="rating-anchors"><span>Not at all annoying</span><span>Very annoying</span></div>
+</fieldset>
+<fieldset class="rating-question">
+    <legend>How comfortable would you feel listening to this sound over a long time (e.g. 1 hour or more)?</legend>
+    <div class="segmented-scale five-options">{{ formfield 'comfort' label='' }}</div>
+    <div class="rating-anchors"><span>Not at all comfortable</span><span>Very comfortable</span></div>
+</fieldset>
+<button class="otree-btn-next btn btn-primary" type="submit">{{ if base_number == 2 }}Finish study{{ else }}Continue{{ endif }}</button>
+{{ endblock }}

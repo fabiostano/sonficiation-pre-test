@@ -1,15 +1,11 @@
-from otree.api import Bot, SubmissionMustFail, expect
-
-from . import Instructions, Practice, Welcome
+from otree.api import Bot
+from . import Consent, Welcome, Instructions, Practice
 
 
 class PlayerBot(Bot):
-    cases = ['full', 'minimal']
-
     def play_round(self):
-        yield Welcome, dict(tester_id='internal-tester' if self.case == 'full' else '', audio_setup='headphones')
+        yield Consent, dict(consent='yes')
+        yield Welcome, dict(prolific_id='pilot', audio_setup='headphones')
         yield Instructions
-        if self.session.enable_practice:
-            yield SubmissionMustFail(Practice, dict(practice_magnitude=0))
-            yield Practice, dict(practice_magnitude=100)
-        expect(len(self.participant.trial_schedule), 40)
+        if self.session.config.get('enable_practice', True):
+            yield Practice, dict(practice_magnitude=150, reference_playbacks=1, comparison_playbacks=1)

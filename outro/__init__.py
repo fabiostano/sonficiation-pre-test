@@ -1,6 +1,8 @@
+from urllib.parse import urlencode
+
 from otree.api import *
 
-doc = 'Optional completion questionnaire and thank-you page.'
+doc = 'Study completion and Prolific return.'
 
 
 class C(BaseConstants):
@@ -18,30 +20,57 @@ class Group(BaseGroup):
 
 
 class Player(BasePlayer):
-    overall_feedback = models.LongStringField(
-        label='Did you notice any recurring problems with the sounds or comparisons? (optional)', blank=True,
-    )
-    perceptual_ambiguity = models.LongStringField(
-        label='Were any sound characteristics particularly difficult to distinguish? (optional)', blank=True,
-    )
-    suitability = models.LongStringField(
-        label='Were there any sounds you would consider unsuitable for a continuously running auditory feedback system? Why? (optional)',
-        blank=True,
-    )
-    completed = models.BooleanField(initial=False)
+    # Preserve fields for sessions that collected questionnaire responses.
+    age = models.IntegerField(label='Age in years (optional)', min=18, blank=True)
+    gender = models.StringField(label='Gender (optional)', blank=True)
+    music_experience = models.IntegerField(label='Years of musical training or regular musical practice (optional)',
+                                          min=0, blank=True)
+    listening_device = models.StringField(label='Which device did you use?',
+                                          choices=[('computer', 'Computer'), ('tablet', 'Tablet'),
+                                                   ('phone', 'Phone'), ('other', 'Other')])
+    technical_issues = models.LongStringField(
+        label='Did you experience any technical or listening difficulties? (optional)', blank=True)
 
 
 class Feedback(Page):
-    form_model = 'player'
-    form_fields = ['overall_feedback', 'perceptual_ambiguity', 'suitability']
+    # Keep the page index stable for sessions created before the questionnaire was removed.
+    @staticmethod
+    def is_displayed(player):
+        return False
+
+
+def prolific_return(player, code_field):
+    code = player.session.config.get(code_field, '').strip() if code_field else ''
+    if code and not player.session.pretest['pilot']:
+        return dict(prolific_url='https://app.prolific.com/submissions/complete?' + urlencode({'cc': code}),
+                    prolific_code=code)
+    return dict(prolific_url='', prolific_code='')
+
+
+class EquipmentIneligible(Page):
+    @staticmethod
+    def is_displayed(player):
+        return player.participant.vars.get('screening_outcome') == 'equipment_ineligible'
 
     @staticmethod
-    def before_next_page(player, timeout_happened):
-        player.completed = True
+    def vars_for_template(player):
+        return prolific_return(player, 'prolific_equipment_completion_code')
 
 
 class ThankYou(Page):
-    pass
+    @staticmethod
+    def is_displayed(player):
+        return not player.participant.vars.get('screening_outcome')
+
+    @staticmethod
+    def vars_for_template(player):
+        pp = player.participant
+        code_field = None
+        if pp.pretest_completed:
+            code_field = 'prolific_completion_code'
+        elif pp.allocation_disposition == 'declined':
+            code_field = 'prolific_equipment_completion_code'
+        return dict(completed=pp.pretest_completed, **prolific_return(player, code_field))
 
 
-page_sequence = [Feedback, ThankYou]
+page_sequence = [Feedback, ThankYou, EquipmentIneligible]

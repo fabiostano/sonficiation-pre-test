@@ -1,0 +1,8 @@
+{{ extends 'global/Page.html' }}
+{{ block title }}Switch your listening equipment{{ endblock }}
+{{ block content }}
+<p>Please switch to headphones or high-quality external speakers. Once you have switched, replay the example at low volume and adjust it to a comfortable level.</p>
+{{ include 'intro/VolumeCheck.html' }}
+{{ formfields }}
+<button class="otree-btn-next btn btn-primary" type="submit">Continue</button>
+{{ endblock }}

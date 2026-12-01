@@ -1,36 +1,58 @@
+import json
+from itertools import combinations
 from os import environ
+from pathlib import Path
 
+BASE_NAMES = {
+    'base_01': 'Resonant body drone',
+    'base_02': 'rand_10',
+    'base_03': 'amb_1',
+    'base_04': 'Harmonic drone',
+}
+COLLECTION_SETTINGS = dict(
+    app_sequence=['intro', 'stimulus_test', 'outro'],
+    enable_practice=True,
+    participants_per_order=3,
+    incomplete_after_minutes=60,
+    collect_discrimination=True,
+    allocation_cohort='acoustic-pretest-v3',
+    pilot=False,
+    manifest_path='',
+    consent_text='',
+    privacy_notice={},
+    prolific_completion_code='C1DBVBSS',
+    prolific_equipment_completion_code='C1MP2MZ0',
+)
+if path := environ.get('PRETEST_RECRUITMENT_CONFIG'):
+    COLLECTION_SETTINGS.update(json.loads(Path(path).read_text(encoding='utf-8-sig')))
 
 SESSION_CONFIGS = [
-    dict(
-        name='stimulus_pretest',
-        display_name='Auditory stimulus pre-test',
-        num_demo_participants=1,
-        app_sequence=['intro', 'stimulus_test', 'outro'],
-        enable_practice=True,
-        break_every=10,
-    ),
+    dict(COLLECTION_SETTINGS, name='stimulus_pretest', num_demo_participants=1,
+         display_name='Acoustic magnitude estimation pre-test (all pairs)'),
+    *[
+        dict(COLLECTION_SETTINGS, name=f'pretest_{first[-2:]}_{second[-2:]}',
+             num_demo_participants=2, base_pair=[first, second],
+             display_name=f'Pre-test · {BASE_NAMES[first]} + {BASE_NAMES[second]}')
+        for first, second in combinations(BASE_NAMES, 2)
+    ],
 ]
 
 SESSION_CONFIG_DEFAULTS = dict(
     real_world_currency_per_point=0.00,
     participation_fee=0.00,
-    doc='Internal pre-testing of stimuli.',
+    doc='Four-base incomplete-block acoustic magnitude estimation.',
 )
 
-PARTICIPANT_FIELDS = ['trial_schedule', 'practice_audio']
-SESSION_FIELDS = ['stimulus_manifest', 'mental_dimensions', 'enable_practice', 'break_every']
+PARTICIPANT_FIELDS = ['trial_schedule', 'base_order', 'allocation_disposition', 'pretest_completed',
+                      'catch_results', 'consented', 'prolific_id', 'audio_setup', 'listening_device',
+                      'age', 'gender', 'music_experience', 'technical_issues']
+SESSION_FIELDS = ['pretest']
 
 LANGUAGE_CODE = 'en'
 REAL_WORLD_CURRENCY_CODE = 'EUR'
 USE_POINTS = False
-
 ADMIN_USERNAME = 'admin'
 ADMIN_PASSWORD = environ.get('OTREE_ADMIN_PASSWORD')
-SECRET_KEY = environ.get(
-    'OTREE_SECRET_KEY', 'stimulus-pretest-local-development-only',
-)
-
-DEMO_PAGE_INTRO_HTML = 'Auditory stimulus evaluation: 40 sound comparisons and final feedback.'
+SECRET_KEY = environ.get('OTREE_SECRET_KEY', 'stimulus-pretest-local-development-only')
+DEMO_PAGE_INTRO_HTML = 'Acoustic magnitude estimation: two bases, 20 comparisons plus listening checks.'
 INSTALLED_APPS = ['otree']
-

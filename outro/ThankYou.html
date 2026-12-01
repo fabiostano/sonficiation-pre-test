@@ -1,10 +1,10 @@
 {{ extends 'global/Page.html' }}
-
 {{ block title }}Thank you{{ endblock }}
-
 {{ block content }}
-<p class="stage">Pre-test complete</p>
-<p>Your responses have been saved. You can now close this window.</p>
-<p>Reference code: <strong>{{ participant.code }}</strong></p>
+{{ if completed }}
+<p>Your answers have been recorded.</p>
+{{ else }}
+<p>You chose to leave the study.</p>
+{{ endif }}
+{{ include 'outro/ProlificReturn.html' }}
 {{ endblock }}
-
