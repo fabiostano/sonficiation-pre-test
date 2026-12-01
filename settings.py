@@ -15,6 +15,8 @@ PROLIFIC_CODES = dict(
 )
 ALL_PAIRS_CONFIG = 'stimulus_pretest'
 TOP_UP_CONFIG = 'pretest_top_up'
+FIXED_TOP_UP_CONFIG = 'pretest_amb1_rand10'
+FIXED_TOP_UP_ORDER = ('base_03', 'base_02')
 COLLECTION_SETTINGS = dict(
     app_sequence=['intro', 'stimulus_test', 'outro'],
     enable_practice=True,
@@ -38,6 +40,9 @@ SESSION_CONFIGS = [
     dict(COLLECTION_SETTINGS, name=TOP_UP_CONFIG, num_demo_participants=2,
          top_up_target_per_order=3, top_up_exclude_participant_codes='',
          display_name='Acoustic magnitude estimation pre-test (targeted top-up)'),
+    dict(COLLECTION_SETTINGS, name=FIXED_TOP_UP_CONFIG, num_demo_participants=2,
+         top_up_target_per_order=3, top_up_exclude_participant_codes='',
+         display_name='Acoustic magnitude estimation pre-test (amb_1 → rand_10)'),
     *[
         dict(COLLECTION_SETTINGS, name=f'pretest_{first[-2:]}_{second[-2:]}',
              num_demo_participants=2, base_pair=[first, second],

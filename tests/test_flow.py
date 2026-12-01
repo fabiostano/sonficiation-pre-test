@@ -288,6 +288,41 @@ class FlowTests(unittest.TestCase):
             orders = {tuple(p.base_order) for p in session.get_participants()}
             self.assertEqual(orders, {(first, second), (second, first)})
 
+    def test_fixed_top_up_fills_two_places_in_only_the_missing_order(self):
+        cohort = 'test-fixed-top-up'
+        config = {'allocation_cohort': cohort}
+        baseline = create_session('stimulus_pretest', num_participants=36,
+                                  modified_session_config_fields=config)
+        order = ['base_03', 'base_02']
+        included, excluded, _ = [p for p in baseline.get_participants() if p.base_order == order]
+        for pp in (included, excluded):
+            pp.pretest_completed = True
+        db.commit()
+        create_session('pretest_top_up', num_participants=2, modified_session_config_fields={
+            **config, 'top_up_exclude_participant_codes': excluded.code,
+        })
+        session = create_session('pretest_amb1_rand10', num_participants=3, modified_session_config_fields=config)
+        report_player = Player.objects_filter(session_id=session.id, round_number=1).first()
+        report = vars_for_admin_report(report_player.subsession)
+        self.assertEqual(report['orders'], [
+            dict(order='base_03-base_02', completed=1, held=0, needed=2, available=2),
+        ])
+        for index, pp in enumerate(session.get_participants()):
+            response = self.client.get(f'/InitializeParticipant/{pp.code}?participant_label=fixed-{index}')
+            response = self.post(response, consent='yes')
+            self.assertFalse(pp.base_order)
+            response = self.post(response, audio_setup='headphones')
+            if index < 2:
+                self.assertIn('/Instructions/', str(response.url))
+                self.assertEqual(pp.base_order, order)
+                self.assertEqual([pp.trial_schedule[i]['base_id'] for i in (0, 11)], order)
+                pp.pretest_completed = True
+                db.commit()
+            else:
+                self.assertIn('All study places have now been filled', response.text)
+                self.assertFalse(pp.base_order)
+        self.assertEqual(vars_for_admin_report(report_player.subsession)['orders'][0]['needed'], 0)
+
     def test_equipment_screening_and_required_id(self):
         routes = (
             ('device_speakers', 'unavailable', 'EquipmentIneligible', 'CL286XZV', 'equipment_ineligible'),

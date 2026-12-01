@@ -12,7 +12,7 @@ from sqlalchemy import func
 
 from intro import PLAYBACK_FIELDS, PLAYBACK_INSTRUCTION, can_take_part, playback_error
 from intro.privacy import validate_recruitment_config
-from settings import ALL_PAIRS_CONFIG, TOP_UP_CONFIG
+from settings import ALL_PAIRS_CONFIG, FIXED_TOP_UP_CONFIG, FIXED_TOP_UP_ORDER, TOP_UP_CONFIG
 
 from .catalog import (MANIFEST_PATH, SPOKEN_ATTENTION_AUDIO, load_manifest, manifest_digest,
                       prepare_audio, validate_distinct_audio)
@@ -39,6 +39,7 @@ class Group(BaseGroup):
 
 QUALITY = ['pleasantness', 'annoyance', 'comfort']
 SPOKEN_ATTENTION_WORD = 'garden'
+COHORT_CONFIGS = (ALL_PAIRS_CONFIG, TOP_UP_CONFIG, FIXED_TOP_UP_CONFIG)
 
 
 class Player(BasePlayer):
@@ -80,17 +81,18 @@ def configure_session(session):
     stale_minutes = config.get('incomplete_after_minutes', 60)
     if type(stale_minutes) is not int or stale_minutes < 1:
         raise ValueError('incomplete_after_minutes must be a positive integer.')
-    targeted = config['name'] == TOP_UP_CONFIG or config.get('targeted_top_up')
+    fixed_order = FIXED_TOP_UP_ORDER if config['name'] == FIXED_TOP_UP_CONFIG else None
+    targeted = config['name'] in (TOP_UP_CONFIG, FIXED_TOP_UP_CONFIG) or config.get('targeted_top_up')
     target = config.get('top_up_target_per_order', 3) if targeted else None
     exclusions = []
     if target is not None:
-        if pair or config['name'] not in (ALL_PAIRS_CONFIG, TOP_UP_CONFIG) or type(target) is not int or target < 1:
-            raise ValueError('Targeted top-up requires a positive top_up_target_per_order and all base pairs.')
+        if pair or config['name'] not in COHORT_CONFIGS or type(target) is not int or target < 1:
+            raise ValueError('Targeted top-up requires a positive top_up_target_per_order.')
         exclusions = config.get('top_up_exclude_participant_codes', '').replace(',', ' ').split()
     session.pretest = dict(manifest=manifest, aliases=aliases, manifest_sha256=manifest_digest(manifest),
                            pilot=pilot, cohort=config.get('allocation_cohort', 'acoustic-pretest'),
                            quota=quota, stale_minutes=stale_minutes,
-                           top_up_target=target, top_up_exclusions=exclusions)
+                           top_up_target=target, top_up_exclusions=exclusions, top_up_order=fixed_order)
 
 
 def cohort_subsessions(session):
@@ -119,6 +121,7 @@ def creating_session(subsession):
     setup = session.pretest
     players = subsession.get_players()
     existing = []
+    exclusion_source = None
     if not setup['pilot']:
         hold_allocation_lock(setup['cohort'])
         for other in cohort_subsessions(session):
@@ -126,8 +129,15 @@ def creating_session(subsession):
                 continue
             if other.session.pretest['manifest_sha256'] != setup['manifest_sha256']:
                 raise ValueError('Use a new allocation_cohort when changing the stimulus manifest.')
+            if (setup.get('top_up_order') and not setup['top_up_exclusions']
+                    and other.session.pretest.get('top_up_target') and not other.session.pretest.get('top_up_order')
+                    and (exclusion_source is None or other.session.id > exclusion_source.id)):
+                exclusion_source = other.session
             existing.extend(p.participant.base_order for p in other.get_players()
                             if p.participant.base_order and not p.participant.allocation_disposition)
+    if exclusion_source is not None:
+        setup = dict(setup, top_up_exclusions=exclusion_source.pretest['top_up_exclusions'])
+        session.pretest = setup
     if setup.get('top_up_target'):
         orders = [()] * len(players)
     else:
@@ -143,6 +153,11 @@ def creating_session(subsession):
         pp.pretest_completed = False
 
 
+def top_up_orders(setup):
+    fixed_order = setup.get('top_up_order')
+    return (tuple(fixed_order),) if fixed_order else ORDERS
+
+
 def top_up_counts(session, release_expired=False):
     """Count eligible completions and live targeted reservations for each order."""
     completed, held = Counter(), Counter()
@@ -151,7 +166,7 @@ def top_up_counts(session, release_expired=False):
     unassigned = 0
     for subsession in cohort_subsessions(session):
         other = subsession.session
-        if other.config['name'] not in (ALL_PAIRS_CONFIG, TOP_UP_CONFIG):
+        if other.config['name'] not in COHORT_CONFIGS:
             continue
         target = other.pretest.get('top_up_target')
         cutoff = now - other.pretest['stale_minutes'] * 60
@@ -188,9 +203,10 @@ def reserve_top_up_order(player):
     if pp.base_order:
         return
     completed, held, _ = top_up_counts(session, release_expired=True)
-    vacancies = [order for order in ORDERS for _ in range(max(0, target - completed[order] - held[order]))]
+    orders = top_up_orders(setup)
+    vacancies = [order for order in orders for _ in range(max(0, target - completed[order] - held[order]))]
     if not vacancies:
-        if all(completed[order] >= target for order in ORDERS):
+        if all(completed[order] >= target for order in orders):
             return 'All study places have now been filled. Please return your submission in Prolific.'
         return 'The remaining study places are temporarily reserved. Please wait a moment and try again.'
     order = SystemRandom().choice(vacancies)
@@ -228,7 +244,8 @@ def vars_for_admin_report(subsession):
         completed, held, unassigned = top_up_counts(subsession.session)
         orders = [dict(order=order_key(order), completed=completed[order], held=held[order],
                        needed=max(0, target - completed[order]),
-                       available=max(0, target - completed[order] - held[order])) for order in ORDERS]
+                       available=max(0, target - completed[order] - held[order]))
+                  for order in top_up_orders(setup)]
         return dict(cohort=setup['cohort'], pilot=setup['pilot'], quota=target, top_up=True,
                     orders=orders, unassigned=unassigned)
     statuses = ('reserved', 'in_progress', 'inactive', 'completed', 'declined', 'released', 'excluded',
