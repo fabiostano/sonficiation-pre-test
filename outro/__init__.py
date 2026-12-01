@@ -79,7 +79,8 @@ class ThankYou(Page):
             code_field = 'prolific_completion_code'
         elif pp.allocation_disposition == 'declined':
             code_field = 'prolific_equipment_completion_code'
-        return dict(completed=pp.pretest_completed, **prolific_return(player, code_field))
+        expired = pp.allocation_disposition == 'released' and bool(player.session.pretest.get('top_up_target'))
+        return dict(completed=pp.pretest_completed, expired=expired, **prolific_return(player, code_field))
 
 
 page_sequence = [Feedback, ThankYou, EquipmentIneligible]

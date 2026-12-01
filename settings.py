@@ -32,6 +32,7 @@ if config_json := environ.get('PRETEST_RECRUITMENT_CONFIG_JSON'):
 
 SESSION_CONFIGS = [
     dict(COLLECTION_SETTINGS, name='stimulus_pretest', num_demo_participants=1,
+         targeted_top_up=False, top_up_target_per_order=3, top_up_exclude_participant_codes='',
          display_name='Acoustic magnitude estimation pre-test (all pairs)'),
     *[
         dict(COLLECTION_SETTINGS, name=f'pretest_{first[-2:]}_{second[-2:]}',

@@ -57,7 +57,9 @@ def playback_error(values):
 
 
 def can_take_part(participant):
-    return bool(participant.consented and not participant.vars.get('screening_outcome'))
+    return bool(participant.consented and not participant.vars.get('screening_outcome')
+                and (participant.allocation_disposition != 'released'
+                     or not participant.session.pretest.get('top_up_target')))
 
 
 def volume_audio(session):
@@ -93,6 +95,9 @@ class Welcome(Page):
     def error_message(player, values):
         if not (player.participant.label or '').strip() and not (values.get('prolific_id') or '').strip():
             return dict(prolific_id='Enter your Prolific ID.')
+        if values['audio_setup'] in ('headphones', 'external_speakers'):
+            from stimulus_test import reserve_top_up_order
+            return reserve_top_up_order(player)
 
     @staticmethod
     def vars_for_template(player):
@@ -118,6 +123,12 @@ class EquipmentCorrection(Page):
     @staticmethod
     def vars_for_template(player):
         return dict(volume_audio=volume_audio(player.session))
+
+    @staticmethod
+    def error_message(player, values):
+        if values['equipment_confirmation'] != 'unavailable':
+            from stimulus_test import reserve_top_up_order
+            return reserve_top_up_order(player)
 
     @staticmethod
     def before_next_page(player, timeout_happened):

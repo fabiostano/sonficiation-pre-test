@@ -45,7 +45,7 @@ class FlowTests(unittest.TestCase):
             # oTree's bot runner creates from the default config. Use an explicit pilot configuration.
             from otree.session import SESSION_CONFIGS_DICT
             config = SESSION_CONFIGS_DICT['stimulus_pretest']
-            with patch.dict(config, {'pilot': True}):
+            with patch.dict(config, {'pilot': True, 'targeted_top_up': True}):
                 run_all_bots_for_session_config('stimulus_pretest', 2, None)
 
     def test_full_flow_refresh_zero_catches_and_exports(self):
@@ -194,6 +194,92 @@ class FlowTests(unittest.TestCase):
                                  modified_session_config_fields={'allocation_cohort': 'test-sixty'})
         counts = Counter(tuple(participant.base_order) for participant in session.get_participants())
         self.assertEqual(dict(counts), {order: 5 for pair in PAIRS for order in (pair, pair[::-1])})
+
+    def test_targeted_top_up_assigns_only_the_missing_orders_after_equipment(self):
+        cohort = 'test-targeted-top-up'
+        baseline = create_session('stimulus_pretest', num_participants=60,
+                                  modified_session_config_fields={'allocation_cohort': cohort})
+        included_counts = (
+            (3, 0), (3, 1), (1, 3), (2, 1), (1, 1), (2, 3),
+        )
+        included = Counter({order: count for (first, second), counts in zip(PAIRS, included_counts)
+                            for order, count in zip(((first, second), (second, first)), counts)})
+        expected = Counter({order: 3 - count for order, count in included.items() if count < 3})
+        excluded_order = ('base_03', 'base_02')
+        baseline_seen = Counter()
+        excluded_code = None
+        for pp in baseline.get_participants():
+            order = tuple(pp.base_order)
+            baseline_seen[order] += 1
+            if baseline_seen[order] <= included[order]:
+                pp.pretest_completed = True
+            elif order == excluded_order and excluded_code is None:
+                pp.pretest_completed = True
+                excluded_code = pp.code
+        db.commit()
+        session = create_session('stimulus_pretest', num_participants=60, modified_session_config_fields={
+            'allocation_cohort': cohort, 'targeted_top_up': True,
+            'top_up_exclude_participant_codes': excluded_code,
+        })
+        participants = session.get_participants()
+        self.assertTrue(all(not pp.base_order and not pp.trial_schedule for pp in participants))
+
+        def consent(pp, answer='yes'):
+            response = self.client.get(f'/InitializeParticipant/{pp.code}?participant_label=top-up-{pp.code}')
+            return self.post(response, consent=answer)
+
+        rejected = self.post(consent(participants[0]), audio_setup='device_speakers')
+        self.assertIn('/EquipmentCorrection/', str(rejected.url))
+        self.assertFalse(participants[0].base_order)
+        rejected = self.post(rejected, equipment_confirmation='unavailable')
+        self.assertIn('/EquipmentIneligible/', str(rejected.url))
+        self.assertFalse(participants[0].base_order)
+        consent(participants[1], 'no')
+        self.assertFalse(participants[1].base_order)
+
+        held_participants = participants[2:17]
+        for index, pp in enumerate(held_participants):
+            response = consent(pp)
+            if index == 0:
+                response = self.post(response, audio_setup='other')
+                self.assertFalse(pp.base_order)
+                response = self.post(response, equipment_confirmation='external_speakers')
+            else:
+                response = self.post(response, audio_setup='headphones')
+            self.assertIn('/Instructions/', str(response.url))
+            self.assertEqual(len(pp.trial_schedule), 22)
+        self.assertEqual(Counter(tuple(pp.base_order) for pp in held_participants), expected)
+
+        newcomer = participants[17]
+        held = self.post(consent(newcomer), audio_setup='headphones')
+        self.assertIn('/Welcome/', str(held.url))
+        self.assertIn('temporarily reserved', held.text)
+        self.assertFalse(newcomer.base_order)
+        abandoned = held_participants[0]
+        abandoned_order = list(abandoned.base_order)
+        abandoned._last_request_timestamp = 1
+        abandoned._last_page_timestamp = 1
+        db.commit()
+        replacement = self.post(held, audio_setup='headphones')
+        self.assertIn('/Instructions/', str(replacement.url))
+        self.assertEqual(newcomer.base_order, abandoned_order)
+        self.assertEqual(abandoned.allocation_disposition, 'released')
+        old_link = self.client.get(f'/InitializeParticipant/{abandoned.code}')
+        self.assertIn('/ThankYou/', str(old_link.url))
+        self.assertIn('reservation expired', old_link.text)
+        self.assertFalse(abandoned.pretest_completed)
+        self.assertNotIn('Return to Prolific', old_link.text)
+
+        for pp in [*held_participants[1:], newcomer]:
+            pp.pretest_completed = True
+        db.commit()
+        finished = self.post(consent(participants[18]), audio_setup='headphones')
+        self.assertIn('All study places have now been filled', finished.text)
+        self.assertFalse(participants[18].base_order)
+        player = Player.objects_filter(session_id=session.id, round_number=1).first()
+        report = vars_for_admin_report(player.subsession)
+        self.assertTrue(report['top_up'])
+        self.assertTrue(all(row['completed'] == 3 and row['needed'] == 0 for row in report['orders']))
 
     def test_six_pair_configs_counterbalance_both_orders(self):
         for first, second in PAIRS:

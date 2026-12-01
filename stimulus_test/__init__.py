@@ -2,7 +2,9 @@ import hashlib
 import json
 import math
 import time
+from collections import Counter
 from pathlib import Path
+from random import SystemRandom
 
 from otree.api import *
 from otree.database import db
@@ -77,9 +79,16 @@ def configure_session(session):
     stale_minutes = config.get('incomplete_after_minutes', 60)
     if type(stale_minutes) is not int or stale_minutes < 1:
         raise ValueError('incomplete_after_minutes must be a positive integer.')
+    target = config.get('top_up_target_per_order', 3) if config.get('targeted_top_up') else None
+    exclusions = []
+    if target is not None:
+        if pair or config['name'] != 'stimulus_pretest' or type(target) is not int or target < 1:
+            raise ValueError('Targeted top-up requires All pairs and a positive top_up_target_per_order.')
+        exclusions = config.get('top_up_exclude_participant_codes', '').replace(',', ' ').split()
     session.pretest = dict(manifest=manifest, aliases=aliases, manifest_sha256=manifest_digest(manifest),
                            pilot=pilot, cohort=config.get('allocation_cohort', 'acoustic-pretest'),
-                           quota=quota, stale_minutes=stale_minutes)
+                           quota=quota, stale_minutes=stale_minutes,
+                           top_up_target=target, top_up_exclusions=exclusions)
 
 
 def cohort_subsessions(session):
@@ -96,7 +105,8 @@ def hold_allocation_lock(cohort):
     # SQLite serializes oTree's session insert transaction itself.
     if db._db.get_bind().dialect.name == 'postgresql':
         key = int.from_bytes(hashlib.sha256(cohort.encode()).digest()[:8], 'big', signed=True)
-        db.query(func.pg_advisory_xact_lock(key)).scalar()
+        with db._db.no_autoflush:
+            db.query(func.pg_advisory_xact_lock(key)).scalar()
 
 
 def creating_session(subsession):
@@ -116,16 +126,85 @@ def creating_session(subsession):
                 raise ValueError('Use a new allocation_cohort when changing the stimulus manifest.')
             existing.extend(p.participant.base_order for p in other.get_players()
                             if p.participant.base_order and not p.participant.allocation_disposition)
-    pair = session.config.get('base_pair')
-    orders = allocate(len(players), existing, setup['quota'], pilot=setup['pilot'],
-                      pair=tuple(pair) if pair else None)
+    if setup.get('top_up_target'):
+        orders = [()] * len(players)
+    else:
+        pair = session.config.get('base_pair')
+        orders = allocate(len(players), existing, setup['quota'], pilot=setup['pilot'],
+                          pair=tuple(pair) if pair else None)
     for player, order in zip(players, orders):
         pp = player.participant
         pp.base_order = list(order)
         pp.allocation_disposition = ''
-        pp.trial_schedule = generate_schedule(setup['manifest'], order)
+        pp.trial_schedule = generate_schedule(setup['manifest'], order) if order else []
         pp.catch_results = []
         pp.pretest_completed = False
+
+
+def top_up_counts(session, release_expired=False):
+    """Count eligible completions and live targeted reservations for each order."""
+    completed, held = Counter(), Counter()
+    exclusions = set(session.pretest['top_up_exclusions'])
+    now = time.time()
+    unassigned = 0
+    for subsession in cohort_subsessions(session):
+        other = subsession.session
+        if other.config['name'] != 'stimulus_pretest':
+            continue
+        target = other.pretest.get('top_up_target')
+        cutoff = now - other.pretest['stale_minutes'] * 60
+        for player in subsession.get_players():
+            pp = player.participant
+            if pp.code in exclusions or pp.vars.get('allocation_disposition'):
+                continue
+            order = tuple(pp.vars.get('base_order') or ())
+            if not order:
+                if other == session and not pp.visited:
+                    unassigned += 1
+                continue
+            if pp.pretest_completed:
+                completed[order] += 1
+            elif target:
+                last = pp._last_request_timestamp or pp._last_page_timestamp
+                if last and last < cutoff:
+                    if release_expired:
+                        pp.allocation_disposition = 'released'
+                else:
+                    held[order] += 1
+    return completed, held, unassigned
+
+
+def reserve_top_up_order(player):
+    session = player.session
+    setup = session.pretest
+    target = setup.get('top_up_target')
+    if not target:
+        return
+    hold_allocation_lock(setup['cohort'])
+    pp = player.participant
+    db._db.refresh(pp, ['_vars'])
+    if pp.base_order:
+        return
+    completed, held, _ = top_up_counts(session, release_expired=True)
+    vacancies = [order for order in ORDERS for _ in range(max(0, target - completed[order] - held[order]))]
+    if not vacancies:
+        if all(completed[order] >= target for order in ORDERS):
+            return 'All study places have now been filled. Please return your submission in Prolific.'
+        return 'The remaining study places are temporarily reserved. Please wait a moment and try again.'
+    order = SystemRandom().choice(vacancies)
+    pp.base_order = list(order)
+    pp.trial_schedule = generate_schedule(setup['manifest'], order)
+
+
+def check_top_up_reservation(player):
+    setup = player.session.pretest
+    if not setup.get('top_up_target'):
+        return
+    hold_allocation_lock(setup['cohort'])
+    pp = player.participant
+    db._db.refresh(pp, ['_vars'])
+    if pp.allocation_disposition == 'released':
+        return 'Your study reservation expired. Please contact the study team if you have questions.'
 
 
 def allocation_status(participant, cutoff):
@@ -142,7 +221,14 @@ def allocation_status(participant, cutoff):
 def vars_for_admin_report(subsession):
     setup = subsession.session.vars.get('pretest')
     if not setup:
-        return dict(cohort='', pilot=False, quota=0, orders=[], participants=[])
+        return dict(cohort='', pilot=False, quota=0, orders=[], participants=[], top_up=False)
+    if target := setup.get('top_up_target'):
+        completed, held, unassigned = top_up_counts(subsession.session)
+        orders = [dict(order=order_key(order), completed=completed[order], held=held[order],
+                       needed=max(0, target - completed[order]),
+                       available=max(0, target - completed[order] - held[order])) for order in ORDERS]
+        return dict(cohort=setup['cohort'], pilot=setup['pilot'], quota=target, top_up=True,
+                    orders=orders, unassigned=unassigned)
     statuses = ('reserved', 'in_progress', 'inactive', 'completed', 'declined', 'released', 'excluded',
                 'hearing_ineligible', 'equipment_ineligible', 'withdrawn')
     orders = {order: dict(order=order_key(order), **dict.fromkeys(statuses, 0)) for order in ORDERS}
@@ -151,6 +237,8 @@ def vars_for_admin_report(subsession):
     for group in cohort_subsessions(subsession.session):
         for player in group.get_players():
             pp = player.participant
+            if not pp.base_order:
+                continue
             status = allocation_status(pp, cutoff)
             order = tuple(pp.base_order)
             orders[order][status] += 1
@@ -158,7 +246,7 @@ def vars_for_admin_report(subsession):
     for row in orders.values():
         row['available'] = max(0, setup['quota'] - sum(row[key] for key in statuses[:4]))
     return dict(cohort=setup['cohort'], pilot=setup['pilot'], quota=setup['quota'],
-                orders=list(orders.values()), participants=participants)
+                orders=list(orders.values()), participants=participants, top_up=False)
 
 
 def trial_for(player):
@@ -181,7 +269,7 @@ class Magnitude(Page):
 
     @staticmethod
     def error_message(player, values):
-        return playback_error(values)
+        return playback_error(values) or check_top_up_reservation(player)
 
     @staticmethod
     def vars_for_template(player):
@@ -215,6 +303,10 @@ class Magnitude(Page):
 
 class BaseEvaluation(Page):
     form_model = 'player'
+
+    @staticmethod
+    def error_message(player, values):
+        return check_top_up_reservation(player)
 
     @staticmethod
     def get_form_fields(player):

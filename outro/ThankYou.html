@@ -3,6 +3,8 @@
 {{ block content }}
 {{ if completed }}
 <p>Your answers have been recorded.</p>
+{{ elif expired }}
+<p>Your study reservation expired. If you have questions about your submission, please contact the study team.</p>
 {{ else }}
 <p>You chose to leave the study.</p>
 {{ endif }}
