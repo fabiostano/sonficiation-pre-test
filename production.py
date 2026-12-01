@@ -1,0 +1,61 @@
+"""Start the Heroku dyno with production settings and check each release."""
+
+import argparse
+import os
+
+
+def configure_environment():
+    env = os.environ
+    missing = [key for key in ('OTREE_ADMIN_PASSWORD', 'OTREE_SECRET_KEY', 'DATABASE_URL')
+               if not env.get(key, '').strip()]
+    if missing:
+        raise SystemExit('Missing production config vars: ' + ', '.join(missing))
+    database_url = env['DATABASE_URL']
+    if database_url.startswith('postgres://'):
+        env['DATABASE_URL'] = 'postgresql://' + database_url.removeprefix('postgres://')
+    elif not database_url.startswith('postgresql://'):
+        raise SystemExit('DATABASE_URL must point to a PostgreSQL database.')
+
+    env['OTREE_PRODUCTION'] = '1'
+    env['OTREE_AUTH_LEVEL'] = 'STUDY'
+    env.setdefault('PGSSLMODE', 'require')
+    for key in ('USE_TEMPLATE_RELOADER', 'OTREE_IN_MEMORY', 'OTREE_EPHEMERAL'):
+        env.pop(key, None)
+
+
+def check_release():
+    from pathlib import Path
+
+    import psycopg2
+
+    from intro.privacy import validate_recruitment_config
+    from settings import COLLECTION_SETTINGS
+    from stimulus_test.catalog import MANIFEST_PATH, load_manifest, prepare_audio, validate_distinct_audio
+
+    validate_recruitment_config(COLLECTION_SETTINGS)
+    if COLLECTION_SETTINGS.get('pilot'):
+        raise SystemExit('The Heroku recruitment configuration must have pilot disabled.')
+    manifest = load_manifest(Path(COLLECTION_SETTINGS.get('manifest_path') or MANIFEST_PATH))
+    validate_distinct_audio(manifest, prepare_audio(manifest))
+
+    try:
+        connection = psycopg2.connect(os.environ['DATABASE_URL'], connect_timeout=10)
+    except psycopg2.OperationalError:
+        raise SystemExit('Could not connect to Heroku PostgreSQL. Check the database attachment and config.') from None
+    connection.close()
+    print('Production configuration, stimuli and PostgreSQL connection verified.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='Validate a release before starting web dynos.')
+    args = parser.parse_args()
+    configure_environment()
+    if args.check:
+        check_release()
+    else:
+        os.execvp('otree', ['otree', 'prodserver'])
+
+
+if __name__ == '__main__':
+    main()

@@ -18,13 +18,14 @@ COLLECTION_SETTINGS = dict(
     allocation_cohort='acoustic-pretest-v3',
     pilot=False,
     manifest_path='',
-    consent_text='',
-    privacy_notice={},
+    consent_notice_version='participant-information-v1',
     prolific_completion_code='C1DBVBSS',
     prolific_equipment_completion_code='C1MP2MZ0',
 )
 if path := environ.get('PRETEST_RECRUITMENT_CONFIG'):
     COLLECTION_SETTINGS.update(json.loads(Path(path).read_text(encoding='utf-8-sig')))
+if config_json := environ.get('PRETEST_RECRUITMENT_CONFIG_JSON'):
+    COLLECTION_SETTINGS.update(json.loads(config_json))
 
 SESSION_CONFIGS = [
     dict(COLLECTION_SETTINGS, name='stimulus_pretest', num_demo_participants=1,

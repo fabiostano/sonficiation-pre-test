@@ -73,8 +73,7 @@ class Consent(Page):
     def before_next_page(player, timeout_happened):
         player.participant.consented = player.consent == 'yes'
         if player.participant.consented:
-            notice = player.session.config.get('privacy_notice') or {}
-            player.participant.vars['consent_notice_version'] = notice.get('version', 'pilot')
+            player.participant.vars['consent_notice_version'] = player.session.config.get('consent_notice_version', '')
         else:
             player.participant.allocation_disposition = 'declined'
 

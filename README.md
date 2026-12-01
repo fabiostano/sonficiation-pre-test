@@ -21,14 +21,21 @@ python -m stimulus_test.validate --prepare
 
 One full listen to each pilot clip totals approximately 3 minutes 10 seconds, including setup, practice and evaluations. Test the 5–8 minute target with human participants.
 
+## Heroku deployment
+
+Deploy this repository's `main` branch through the Heroku GitHub connection. Use the Python buildpack and attach a PostgreSQL database to the app. Heroku supplies `DATABASE_URL` for its PostgreSQL add-on.
+
+Set `OTREE_ADMIN_PASSWORD` in the app's Config Vars for the `admin` login. Set `OTREE_SECRET_KEY` to a separate, stable random value. The startup command runs oTree's production server with study-only access and debug mode disabled. The release check verifies configuration, stimulus files and the database connection before the web dyno starts. It leaves existing data intact.
+
+After deployment, log in as `admin`, create a collection session and use its participant start link on Prolific. Use the all-pairs configuration to balance the six pairs in one study. The default quota is 36 analyzable participants across 12 presentation orders. Reserve replacements as needed for screen-outs.
+
 ## Collection configuration
 
 The default configuration balances all six unordered pairs. Six additional configurations (`pretest_01_02` through `pretest_03_04`) each fix the pair and balance its two presentation orders. They share the cohort quota with the all-pairs configuration. A custom `manifest_path` can point to another approved manifest with the same four base IDs and level schema.
 
-Set `PRETEST_RECRUITMENT_CONFIG` to a JSON file on the deployment host or set the corresponding values in `settings.py`. Collection requires the following:
+For overrides, set `PRETEST_RECRUITMENT_CONFIG_JSON` to a JSON object in Heroku Config Vars, or set `PRETEST_RECRUITMENT_CONFIG` to a local JSON file.
 
-- `consent_text` contains the approved participant information, including the study team contact, expected duration and compensation.
-- `privacy_notice` contains `version`, `controller`, `data_protection_officer`, `scope`, `legal_basis`, `recipients`, `transfers`, `retention`, `withdrawal`, and `supervisory_authority`. Use the institution's approved wording for this deployment and provide it before participants enter oTree. Cover the Prolific ID, ratings, playback logs, equipment screening, actual storage and recipients, and what the return codes disclose. Update the version when the notice changes. For KIT research, follow the [KIT data protection review procedure](https://www.ethik.kit.edu/276.php).
+- Provide the approved study privacy information before participants open oTree. The study displays the participant information and consent text from `intro/Consent.html`. Update `consent_notice_version` when you revise the consent materials.
 - The default Prolific codes are `C1DBVBSS` for standard completion and `C1MP2MZ0` for the €0.20 screen-out. Participants who decline consent or cannot switch to eligible equipment both use the screen-out route. Override the defaults for another recruitment study with `prolific_completion_code` and `prolific_equipment_completion_code`. Apply hearing eligibility through the Prolific prescreener. [Prolific custom screening](https://researcher-help.prolific.com/en/articles/445155-how-to-use-custom-screening-to-recruit-specific-participants)
 
 Pass the Prolific participant ID as oTree's `participant_label` query parameter using Prolific's participant ID placeholder. The app requires manual entry if the link omits the label. The final page automatically returns participants to Prolific and provides a fallback button and code. Keep pre-test participants out of the main study recruitment pool.

@@ -10,15 +10,11 @@ from otree.database import db
 from otree.session import create_session
 from starlette.testclient import TestClient
 
-from intro.privacy import NOTICE_SECTIONS
 from stimulus_test import Player, custom_export, trial_for, vars_for_admin_report
 from stimulus_test.schedule import PAIRS
 
 
-COLLECTION_CONFIG = dict(
-    pilot=False, consent_text='Test consent',
-    privacy_notice=dict.fromkeys(('version', *NOTICE_SECTIONS), 'Example for testing'),
-)
+COLLECTION_CONFIG = dict(pilot=False)
 
 
 class FlowTests(unittest.TestCase):
