@@ -62,6 +62,10 @@ def main():
                 expect(page.get_by_role('button', name='Pause Base sound')).to_have_attribute('aria-pressed', 'true')
                 for field in ('pleasantness', 'annoyance', 'comfort'):
                     page.locator(f'input[name={field}][value="3"] + label').click()
+                if index == 11:
+                    page.get_by_role('button', name='Play Instruction').click()
+                    expect(page.get_by_role('button', name='Pause Instruction')).to_have_attribute('aria-pressed', 'true')
+                    page.get_by_label('Type the word requested in the audio').fill('garden')
                 page.get_by_role('button', name='Finish study' if index == 22 else 'Continue', exact=True).click()
         page.wait_for_url('**/ThankYou/**')
         expect(page.get_by_text('Your answers have been recorded.')).to_be_visible()

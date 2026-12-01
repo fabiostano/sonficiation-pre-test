@@ -22,5 +22,15 @@
     <div class="segmented-scale five-options">{{ formfield 'comfort' label='' }}</div>
     <div class="rating-anchors"><span>Not at all comfortable</span><span>Very comfortable</span></div>
 </fieldset>
+{{ if spoken_attention_audio }}
+<h2>Listening check</h2>
+<p>Listen to the spoken instruction and type the requested word.</p>
+<section class="audio-card volume-check">
+    {{ with sound_file = spoken_attention_audio }}{{ with sound_label = 'Instruction' }}
+        {{ include 'global/AudioPlayer.html' }}
+    {{ endwith }}{{ endwith }}
+</section>
+{{ formfield 'spoken_attention_answer' }}
+{{ endif }}
 <button class="otree-btn-next btn btn-primary" type="submit">{{ if base_number == 2 }}Finish study{{ else }}Continue{{ endif }}</button>
 {{ endblock }}

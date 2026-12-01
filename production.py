@@ -30,20 +30,29 @@ def check_release():
 
     from intro.privacy import validate_recruitment_config
     from settings import COLLECTION_SETTINGS
-    from stimulus_test.catalog import MANIFEST_PATH, load_manifest, prepare_audio, validate_distinct_audio
+    from stimulus_test.catalog import (MANIFEST_PATH, SPOKEN_ATTENTION_AUDIO, load_manifest, prepare_audio,
+                                       static_path, validate_distinct_audio)
 
     validate_recruitment_config(COLLECTION_SETTINGS)
     if COLLECTION_SETTINGS.get('pilot'):
         raise SystemExit('The Heroku recruitment configuration must have pilot disabled.')
     manifest = load_manifest(Path(COLLECTION_SETTINGS.get('manifest_path') or MANIFEST_PATH))
     validate_distinct_audio(manifest, prepare_audio(manifest))
+    instruction = static_path(SPOKEN_ATTENTION_AUDIO)
+    if not instruction.is_file() or not instruction.stat().st_size:
+        raise SystemExit('Missing spoken listening check audio.')
 
     try:
         connection = psycopg2.connect(os.environ['DATABASE_URL'], connect_timeout=10)
     except psycopg2.OperationalError:
         raise SystemExit('Could not connect to Heroku PostgreSQL. Check the database attachment and config.') from None
-    connection.close()
-    print('Production configuration, stimuli and PostgreSQL connection verified.')
+    try:
+        with connection, connection.cursor() as cursor:
+            cursor.execute('ALTER TABLE IF EXISTS stimulus_test_player '
+                           'ADD COLUMN IF NOT EXISTS spoken_attention_answer VARCHAR(100)')
+    finally:
+        connection.close()
+    print('Production configuration, stimuli and PostgreSQL schema verified.')
 
 
 def main():

@@ -105,7 +105,19 @@ class FlowTests(unittest.TestCase):
                 self.assertIn('Play Base sound', response.text)
                 self.assertIn('e.g. 1 hour or more', response.text)
                 self.assertFalse(pp.pretest_completed)
-                response = self.post(response, pleasantness=4, annoyance=2, comfort=5)
+                ratings = dict(pleasantness=4, annoyance=2, comfort=5)
+                if round_number == 11:
+                    self.assertIn('Play Instruction', response.text)
+                    self.assertNotIn('garden', response.text.lower())
+                    audio_response = self.client.get('/static/stimuli/spoken-instruction.mp3')
+                    self.assertEqual(audio_response.status_code, 200)
+                    self.assertGreater(len(audio_response.content), 1000)
+                    response = self.post(response, **ratings)
+                    self.assertIn('/BaseEvaluation/', str(response.url))
+                    ratings['spoken_attention_answer'] = ' Garden '
+                else:
+                    self.assertNotIn('spoken_attention_answer', response.text)
+                response = self.post(response, **ratings)
         self.assertIn('/ThankYou/', str(response.url))
         self.assertIn('Your answers have been recorded.', response.text)
         self.assert_prolific_button(response, 'C1DBVBSS')
@@ -121,6 +133,11 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(first['discrimination'], '3')
         self.assertIsNotNone(first['response_time_s'])
         self.assertEqual(len(exported), 23)
+        checks = [dict(zip(exported[0], row)) for row in exported[1:]
+                  if dict(zip(exported[0], row))['spoken_attention_pass'] is not None]
+        self.assertEqual(len(checks), 1)
+        self.assertEqual(checks[0]['spoken_attention_answer'].strip(), 'Garden')
+        self.assertIs(checks[0]['spoken_attention_pass'], True)
         self.assertEqual(sum(dict(zip(exported[0], row))['pleasantness'] is not None for row in exported[1:]), 2)
         self.assertEqual(sum(order['completed'] for order in vars_for_admin_report(player.subsession)['orders']), 1)
         from scripts.analyze import analyze

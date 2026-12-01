@@ -11,4 +11,7 @@ class PlayerBot(Bot):
             values['discrimination'] = '1' if trial['endpoint'] == 'catch' else '4'
         yield Magnitude, values
         if self.round_number in (11, 22):
-            yield BaseEvaluation, dict(pleasantness=4, annoyance=2, comfort=4)
+            ratings = dict(pleasantness=4, annoyance=2, comfort=4)
+            if self.round_number == 11:
+                ratings['spoken_attention_answer'] = 'river'
+            yield BaseEvaluation, ratings

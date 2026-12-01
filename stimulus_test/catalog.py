@@ -13,6 +13,7 @@ from .config import BASE_IDS, CHARACTERISTICS, ENDPOINTS
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = Path(__file__).with_name('manifest.json')
 STATIC_ROOT = PROJECT_ROOT / '_static'
+SPOKEN_ATTENTION_AUDIO = 'stimuli/spoken-instruction.mp3'
 
 
 class ManifestError(ValueError):

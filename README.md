@@ -1,6 +1,6 @@
 # Acoustic magnitude estimation pre-test
 
-Participants compare two of four base sounds. They complete five pairs of low and high acoustic comparisons per base, one identical-audio catch per base, and a base-sound evaluation after each block. The 20 scored comparisons ask about pitch, brightness, roughness, noisiness and pulse frequency. The predictor for the main study remains independent of these separate calibration data.
+Participants compare two of four base sounds. They complete five pairs of low and high acoustic comparisons per base, one identical-audio catch per base, and a base-sound evaluation after each block. A spoken listening check follows the first base evaluation. The 20 scored comparisons ask about pitch, brightness, roughness, noisiness and pulse frequency. The predictor for the main study remains independent of these separate calibration data.
 
 ## Local pilot
 
@@ -51,6 +51,8 @@ Pass the Prolific participant ID as oTree's `participant_label` query parameter 
 From oTree Data, export **stimulus_test** using its custom export. It contains the realized trial order, study and participant IDs, sound IDs, physical parameters, responses, playback counts, elapsed time, catch outcomes, and both base-sound ratings. Participants can enter an estimate after both sounds have started at least once. Playback counts survive reload in the same browser tab and are saved on successful submission. The response timer starts when the comparison is first displayed.
 
 The second base evaluation leads directly to completion. The Prolific ID in the export can be used to match available participant information from Prolific.
+
+The export records the spoken listening check response and its pass flag on the first base evaluation row. The result is available for review and does not change the participant's study flow or completion route.
 
 ```powershell
 python scripts/analyze.py pretest-export.csv --output pretest-summary.json

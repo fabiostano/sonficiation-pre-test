@@ -11,7 +11,8 @@ from sqlalchemy import func
 from intro import PLAYBACK_FIELDS, PLAYBACK_INSTRUCTION, can_take_part, playback_error
 from intro.privacy import validate_recruitment_config
 
-from .catalog import MANIFEST_PATH, load_manifest, manifest_digest, prepare_audio, validate_distinct_audio
+from .catalog import (MANIFEST_PATH, SPOKEN_ATTENTION_AUDIO, load_manifest, manifest_digest,
+                      prepare_audio, validate_distinct_audio)
 from .config import CHARACTERISTICS, REFERENCE_MAGNITUDE
 from .schedule import ORDERS, PAIRS, allocate, generate_schedule, order_key
 
@@ -34,6 +35,7 @@ class Group(BaseGroup):
 
 
 QUALITY = ['pleasantness', 'annoyance', 'comfort']
+SPOKEN_ATTENTION_WORD = 'garden'
 
 
 class Player(BasePlayer):
@@ -41,6 +43,7 @@ class Player(BasePlayer):
     discrimination = models.StringField(choices=[str(value) for value in range(1, 6)],
                                         widget=widgets.RadioSelectHorizontal)
     unintended_changes = models.LongStringField(blank=True)  # Historical questionnaire responses.
+    spoken_attention_answer = models.StringField(label='Type the word requested in the audio', max_length=100)
     started_at = models.FloatField()
     response_time_s = models.FloatField()
     reference_playbacks = models.IntegerField(blank=True, min=0)
@@ -212,7 +215,10 @@ class Magnitude(Page):
 
 class BaseEvaluation(Page):
     form_model = 'player'
-    form_fields = QUALITY
+
+    @staticmethod
+    def get_form_fields(player):
+        return [*QUALITY, 'spoken_attention_answer'] if player.round_number == 11 else QUALITY
 
     @staticmethod
     def is_displayed(player):
@@ -223,7 +229,8 @@ class BaseEvaluation(Page):
         trial = trial_for(player)
         setup = player.session.pretest
         base = setup['manifest']['bases'][trial['base_id']]
-        return dict(audio=setup['aliases'][base['audio']], base_number=trial['block_index'])
+        return dict(audio=setup['aliases'][base['audio']], base_number=trial['block_index'],
+                    spoken_attention_audio=SPOKEN_ATTENTION_AUDIO if player.round_number == 11 else '')
 
     @staticmethod
     def before_next_page(player, timeout_happened):
@@ -236,7 +243,7 @@ TRIAL_FIELDS = ['base_id', 'block_index', 'characteristic', 'endpoint', 'referen
                 'actual_parameter_unit', 'trial_index', 'main_trial_index', 'mini_block', 'endpoint_position',
                 'ask_specificity']
 RESPONSE_FIELDS = ['magnitude_estimate', 'trial_completed', 'reference_playbacks', 'comparison_playbacks',
-                   'response_time_s', 'discrimination', 'unintended_changes', *QUALITY]
+                   'response_time_s', 'discrimination', 'unintended_changes', *QUALITY, 'spoken_attention_answer']
 PARTICIPANT_FIELDS = ['prolific_id', 'audio_setup', 'listening_device', 'age', 'gender',
                       'music_experience', 'technical_issues', 'allocation_disposition',
                       'consent_notice_version']
@@ -245,7 +252,7 @@ PARTICIPANT_FIELDS = ['prolific_id', 'audio_setup', 'listening_device', 'age', '
 def custom_export(players):
     yield ['session_code', 'participant_code', 'allocation_cohort', 'pilot', 'pairing', 'base_order',
            'completed', 'catch_results', 'manifest_version', 'manifest_sha256', 'reference_magnitude',
-           *PARTICIPANT_FIELDS, *TRIAL_FIELDS, *RESPONSE_FIELDS]
+           *PARTICIPANT_FIELDS, *TRIAL_FIELDS, *RESPONSE_FIELDS, 'spoken_attention_pass']
     for player in players:
         pp = player.participant
         if (not pp.vars.get('trial_schedule') or pp.vars.get('screening_outcome')
@@ -253,12 +260,14 @@ def custom_export(players):
             continue
         setup = player.session.pretest
         trial = trial_for(player)
+        answer = player.field_maybe_none('spoken_attention_answer')
         yield [player.session.code, pp.code, setup['cohort'], setup['pilot'], order_key(sorted(pp.base_order)),
                order_key(pp.base_order), pp.pretest_completed, json.dumps(pp.catch_results),
                setup['manifest']['version'], setup['manifest_sha256'], REFERENCE_MAGNITUDE,
                *(pp.vars.get(name) for name in PARTICIPANT_FIELDS),
                *(trial.get(name) for name in TRIAL_FIELDS),
-               *(player.field_maybe_none(name) for name in RESPONSE_FIELDS)]
+               *(player.field_maybe_none(name) for name in RESPONSE_FIELDS),
+               answer.strip().casefold() == SPOKEN_ATTENTION_WORD if answer is not None else None]
 
 
 page_sequence = [Magnitude, BaseEvaluation]
