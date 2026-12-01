@@ -12,7 +12,7 @@ from sqlalchemy import func
 
 from intro import PLAYBACK_FIELDS, PLAYBACK_INSTRUCTION, can_take_part, playback_error
 from intro.privacy import validate_recruitment_config
-from settings import ALL_PAIRS_CONFIG, FIXED_TOP_UP_CONFIG, FIXED_TOP_UP_ORDER, TOP_UP_CONFIG
+from settings import ALL_PAIRS_CONFIG, FIXED_ORDER, FIXED_ORDER_CONFIG, TOP_UP_CONFIG
 
 from .catalog import (MANIFEST_PATH, SPOKEN_ATTENTION_AUDIO, load_manifest, manifest_digest,
                       prepare_audio, validate_distinct_audio)
@@ -39,7 +39,7 @@ class Group(BaseGroup):
 
 QUALITY = ['pleasantness', 'annoyance', 'comfort']
 SPOKEN_ATTENTION_WORD = 'garden'
-COHORT_CONFIGS = (ALL_PAIRS_CONFIG, TOP_UP_CONFIG, FIXED_TOP_UP_CONFIG)
+COHORT_CONFIGS = (ALL_PAIRS_CONFIG, TOP_UP_CONFIG, FIXED_ORDER_CONFIG)
 
 
 class Player(BasePlayer):
@@ -81,8 +81,9 @@ def configure_session(session):
     stale_minutes = config.get('incomplete_after_minutes', 60)
     if type(stale_minutes) is not int or stale_minutes < 1:
         raise ValueError('incomplete_after_minutes must be a positive integer.')
-    fixed_order = FIXED_TOP_UP_ORDER if config['name'] == FIXED_TOP_UP_CONFIG else None
-    targeted = config['name'] in (TOP_UP_CONFIG, FIXED_TOP_UP_CONFIG) or config.get('targeted_top_up')
+    targeted = config['name'] == TOP_UP_CONFIG or (
+        config['name'] == ALL_PAIRS_CONFIG and config.get('targeted_top_up')
+    )
     target = config.get('top_up_target_per_order', 3) if targeted else None
     exclusions = []
     if target is not None:
@@ -92,7 +93,7 @@ def configure_session(session):
     session.pretest = dict(manifest=manifest, aliases=aliases, manifest_sha256=manifest_digest(manifest),
                            pilot=pilot, cohort=config.get('allocation_cohort', 'acoustic-pretest'),
                            quota=quota, stale_minutes=stale_minutes,
-                           top_up_target=target, top_up_exclusions=exclusions, top_up_order=fixed_order)
+                           top_up_target=target, top_up_exclusions=exclusions)
 
 
 def cohort_subsessions(session):
@@ -120,25 +121,20 @@ def creating_session(subsession):
     configure_session(session)
     setup = session.pretest
     players = subsession.get_players()
+    fixed = session.config['name'] == FIXED_ORDER_CONFIG
     existing = []
-    exclusion_source = None
-    if not setup['pilot']:
+    if not setup['pilot'] and not fixed:
         hold_allocation_lock(setup['cohort'])
         for other in cohort_subsessions(session):
-            if other.session == session:
+            if other.session == session or other.session.config['name'] == FIXED_ORDER_CONFIG:
                 continue
             if other.session.pretest['manifest_sha256'] != setup['manifest_sha256']:
                 raise ValueError('Use a new allocation_cohort when changing the stimulus manifest.')
-            if (setup.get('top_up_order') and not setup['top_up_exclusions']
-                    and other.session.pretest.get('top_up_target') and not other.session.pretest.get('top_up_order')
-                    and (exclusion_source is None or other.session.id > exclusion_source.id)):
-                exclusion_source = other.session
             existing.extend(p.participant.base_order for p in other.get_players()
                             if p.participant.base_order and not p.participant.allocation_disposition)
-    if exclusion_source is not None:
-        setup = dict(setup, top_up_exclusions=exclusion_source.pretest['top_up_exclusions'])
-        session.pretest = setup
-    if setup.get('top_up_target'):
+    if fixed:
+        orders = [FIXED_ORDER] * len(players)
+    elif setup.get('top_up_target'):
         orders = [()] * len(players)
     else:
         pair = session.config.get('base_pair')
@@ -146,16 +142,15 @@ def creating_session(subsession):
                           pair=tuple(pair) if pair else None)
     for player, order in zip(players, orders):
         pp = player.participant
-        pp.base_order = list(order)
+        assign_order(pp, setup, order)
         pp.allocation_disposition = ''
-        pp.trial_schedule = generate_schedule(setup['manifest'], order) if order else []
         pp.catch_results = []
         pp.pretest_completed = False
 
 
-def top_up_orders(setup):
-    fixed_order = setup.get('top_up_order')
-    return (tuple(fixed_order),) if fixed_order else ORDERS
+def assign_order(participant, setup, order):
+    participant.base_order = list(order)
+    participant.trial_schedule = generate_schedule(setup['manifest'], order) if order else []
 
 
 def top_up_counts(session, release_expired=False):
@@ -166,9 +161,10 @@ def top_up_counts(session, release_expired=False):
     unassigned = 0
     for subsession in cohort_subsessions(session):
         other = subsession.session
-        if other.config['name'] not in COHORT_CONFIGS:
+        if (other.config['name'] not in COHORT_CONFIGS
+                or other.pretest['manifest_sha256'] != session.pretest['manifest_sha256']):
             continue
-        target = other.pretest.get('top_up_target')
+        target = other.pretest.get('top_up_target') and other.config['name'] != FIXED_ORDER_CONFIG
         cutoff = now - other.pretest['stale_minutes'] * 60
         for player in subsession.get_players():
             pp = player.participant
@@ -194,29 +190,31 @@ def top_up_counts(session, release_expired=False):
 def reserve_top_up_order(player):
     session = player.session
     setup = session.pretest
+    pp = player.participant
+    if session.config['name'] == FIXED_ORDER_CONFIG:
+        # Sessions created before the quota was removed may still have unassigned records.
+        if not pp.base_order:
+            assign_order(pp, setup, FIXED_ORDER)
+        return
     target = setup.get('top_up_target')
     if not target:
         return
     hold_allocation_lock(setup['cohort'])
-    pp = player.participant
     db._db.refresh(pp, ['_vars'])
     if pp.base_order:
         return
     completed, held, _ = top_up_counts(session, release_expired=True)
-    orders = top_up_orders(setup)
-    vacancies = [order for order in orders for _ in range(max(0, target - completed[order] - held[order]))]
+    vacancies = [order for order in ORDERS for _ in range(max(0, target - completed[order] - held[order]))]
     if not vacancies:
-        if all(completed[order] >= target for order in orders):
+        if all(completed[order] >= target for order in ORDERS):
             return 'All study places have now been filled. Please return your submission in Prolific.'
         return 'The remaining study places are temporarily reserved. Please wait a moment and try again.'
-    order = SystemRandom().choice(vacancies)
-    pp.base_order = list(order)
-    pp.trial_schedule = generate_schedule(setup['manifest'], order)
+    assign_order(pp, setup, SystemRandom().choice(vacancies))
 
 
 def check_top_up_reservation(player):
     setup = player.session.pretest
-    if not setup.get('top_up_target'):
+    if not setup.get('top_up_target') or player.session.config['name'] == FIXED_ORDER_CONFIG:
         return
     hold_allocation_lock(setup['cohort'])
     pp = player.participant
@@ -237,23 +235,30 @@ def allocation_status(participant, cutoff):
 
 
 def vars_for_admin_report(subsession):
+    if subsession.session.config['name'] == FIXED_ORDER_CONFIG:
+        participants = [player.participant for player in subsession.get_players()]
+        return dict(fixed_session=True, order=order_key(FIXED_ORDER),
+                    unstarted=sum(not pp.visited for pp in participants),
+                    completed=sum(bool(pp.pretest_completed) for pp in participants))
     setup = subsession.session.vars.get('pretest')
     if not setup:
-        return dict(cohort='', pilot=False, quota=0, orders=[], participants=[], top_up=False)
+        return dict(cohort='', pilot=False, quota=0, orders=[], participants=[], top_up=False, fixed_session=False)
     if target := setup.get('top_up_target'):
         completed, held, unassigned = top_up_counts(subsession.session)
         orders = [dict(order=order_key(order), completed=completed[order], held=held[order],
                        needed=max(0, target - completed[order]),
                        available=max(0, target - completed[order] - held[order]))
-                  for order in top_up_orders(setup)]
+                  for order in ORDERS]
         return dict(cohort=setup['cohort'], pilot=setup['pilot'], quota=target, top_up=True,
-                    orders=orders, unassigned=unassigned)
+                    orders=orders, unassigned=unassigned, fixed_session=False)
     statuses = ('reserved', 'in_progress', 'inactive', 'completed', 'declined', 'released', 'excluded',
                 'hearing_ineligible', 'equipment_ineligible', 'withdrawn')
     orders = {order: dict(order=order_key(order), **dict.fromkeys(statuses, 0)) for order in ORDERS}
     participants = []
     cutoff = time.time() - setup['stale_minutes'] * 60
     for group in cohort_subsessions(subsession.session):
+        if group.session.config['name'] == FIXED_ORDER_CONFIG:
+            continue
         for player in group.get_players():
             pp = player.participant
             if not pp.base_order:
@@ -265,7 +270,7 @@ def vars_for_admin_report(subsession):
     for row in orders.values():
         row['available'] = max(0, setup['quota'] - sum(row[key] for key in statuses[:4]))
     return dict(cohort=setup['cohort'], pilot=setup['pilot'], quota=setup['quota'],
-                orders=list(orders.values()), participants=participants, top_up=False)
+                orders=list(orders.values()), participants=participants, top_up=False, fixed_session=False)
 
 
 def trial_for(player):

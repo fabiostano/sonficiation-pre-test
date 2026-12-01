@@ -288,40 +288,37 @@ class FlowTests(unittest.TestCase):
             orders = {tuple(p.base_order) for p in session.get_participants()}
             self.assertEqual(orders, {(first, second), (second, first)})
 
-    def test_fixed_top_up_fills_two_places_in_only_the_missing_order(self):
-        cohort = 'test-fixed-top-up'
+    def test_fixed_order_accepts_every_record_without_a_cohort_cap(self):
+        cohort = 'test-fixed-order'
         config = {'allocation_cohort': cohort}
-        baseline = create_session('stimulus_pretest', num_participants=36,
+        baseline = create_session('stimulus_pretest', num_participants=60,
                                   modified_session_config_fields=config)
         order = ['base_03', 'base_02']
-        included, excluded, _ = [p for p in baseline.get_participants() if p.base_order == order]
-        for pp in (included, excluded):
+        for pp in baseline.get_participants():
             pp.pretest_completed = True
         db.commit()
-        create_session('pretest_top_up', num_participants=2, modified_session_config_fields={
-            **config, 'top_up_exclude_participant_codes': excluded.code,
-        })
-        session = create_session('pretest_amb1_rand10', num_participants=3, modified_session_config_fields=config)
+        session = create_session('pretest_amb1_rand10', num_participants=10, modified_session_config_fields=config)
+        participants = session.get_participants()
+        self.assertTrue(all(pp.base_order == order for pp in participants))
         report_player = Player.objects_filter(session_id=session.id, round_number=1).first()
-        report = vars_for_admin_report(report_player.subsession)
-        self.assertEqual(report['orders'], [
-            dict(order='base_03-base_02', completed=1, held=0, needed=2, available=2),
-        ])
-        for index, pp in enumerate(session.get_participants()):
+        self.assertEqual(vars_for_admin_report(report_player.subsession),
+                         dict(fixed_session=True, order='base_03-base_02', unstarted=10, completed=0))
+        # An existing link from the prior release may still have no order on file.
+        session.pretest = dict(session.pretest, top_up_target=3, top_up_order=order)
+        participants[0].base_order = []
+        participants[0].trial_schedule = []
+        db.commit()
+        for index, pp in enumerate(participants[:4]):
             response = self.client.get(f'/InitializeParticipant/{pp.code}?participant_label=fixed-{index}')
             response = self.post(response, consent='yes')
-            self.assertFalse(pp.base_order)
             response = self.post(response, audio_setup='headphones')
-            if index < 2:
-                self.assertIn('/Instructions/', str(response.url))
-                self.assertEqual(pp.base_order, order)
-                self.assertEqual([pp.trial_schedule[i]['base_id'] for i in (0, 11)], order)
-                pp.pretest_completed = True
-                db.commit()
-            else:
-                self.assertIn('All study places have now been filled', response.text)
-                self.assertFalse(pp.base_order)
-        self.assertEqual(vars_for_admin_report(report_player.subsession)['orders'][0]['needed'], 0)
+            self.assertIn('/Instructions/', str(response.url))
+            self.assertEqual(pp.base_order, order)
+            self.assertEqual([pp.trial_schedule[i]['base_id'] for i in (0, 11)], order)
+            pp.pretest_completed = True
+            db.commit()
+        self.assertEqual(vars_for_admin_report(report_player.subsession),
+                         dict(fixed_session=True, order='base_03-base_02', unstarted=6, completed=4))
 
     def test_equipment_screening_and_required_id(self):
         routes = (

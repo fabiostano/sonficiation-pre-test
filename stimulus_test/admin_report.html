@@ -1,5 +1,8 @@
+{{ if fixed_session }}
+<h3>Fixed order · amb_1 → rand_10</h3>
+<p>{{ unstarted }} unstarted records and {{ completed }} completions in this session.</p>
+{{ elif top_up }}
 <h3>Allocation for {{ cohort }}</h3>
-{{ if top_up }}
 <p>Targeted top-up. Target {{ quota }} included completions per order across this cohort.
     {{ unassigned }} unstarted participant records remain in this session.</p>
 <div class="table-responsive">
@@ -14,6 +17,7 @@
 </table>
 </div>
 {{ else }}
+<h3>Allocation for {{ cohort }}</h3>
 {{ if pilot }}<p>Pilot session. These places do not count toward collection quotas.</p>
 {{ else }}<p>Target {{ quota }} analyzable participants per order. Reserved and inactive places count until released.</p>{{ endif }}
 <div class="table-responsive">

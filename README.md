@@ -48,7 +48,7 @@ The **Report** tab lists completed, still needed, held and available counts for 
 
 The app randomly chooses one available place after the participant consents and confirms eligible equipment. Returning to the same participant link retains the assigned order. An abandoned assignment becomes available to a replacement after `incomplete_after_minutes` of inactivity. A participant whose place was released sees a notice if they return. The completed target is independent of the number of visits to the consent page.
 
-For the final two completions, **Acoustic magnitude estimation pre-test (amb_1 → rand_10)** assigns only that order. With the default target of three, the Report tab shows how many are still needed. If the exclusions field is blank, the config takes the exclusions from the most recent general top-up session in the same cohort.
+**Acoustic magnitude estimation pre-test (amb_1 → rand_10)** is a standard fixed-order session. Everyone who proceeds past consent and equipment screening receives that order. The shared link has one record per place created in oTree. The Report tab shows unstarted records and completions in this session.
 
 - For standard allocation, `participants_per_order=5` allocates up to 10 places per unordered pair and 60 total. Quotas include existing reservations in the same cohort. Increase the per-order quota to scale all 12 presentation orders. Use a single `allocation_cohort` across recruitment batches and a new cohort when the manifest changes.
 - The standard allocation **Report** tab shows reserved, active, inactive, completed, screened-out and released places. Screen-outs free their reservations. Inactive places in standard allocation keep their reservations until a researcher releases them.
