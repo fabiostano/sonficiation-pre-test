@@ -42,9 +42,9 @@ Pass the Prolific participant ID as oTree's `participant_label` query parameter 
 
 ### Targeted top-up
 
-Pause recruitment on the original link before using this mode. In **Create session**, choose **Acoustic magnitude estimation pre-test (all pairs)** and set the number of participants to 60. In the session settings, enable `targeted_top_up`, keep the same `allocation_cohort`, and set `top_up_target_per_order` to 3. Enter any adjudicated exclusions in `top_up_exclude_participant_codes` as comma-separated oTree participant codes.
+Pause recruitment on the original link before using this mode. In **Create session**, choose **Acoustic magnitude estimation pre-test (targeted top-up)** and set the number of participants to 60. The session config activates targeted allocation automatically. Keep the same `allocation_cohort`, and set `top_up_target_per_order` to 3. Enter any adjudicated exclusions in `top_up_exclude_participant_codes` as comma-separated oTree participant codes.
 
-The **Report** tab lists completed, still needed, held and available counts for every presentation order. It counts eligible All pairs completions across the cohort and applies the selected exclusions. Use the new session's shared start link for Prolific. The number of oTree records is a buffer for starts. Use the total still needed in the report to size Prolific recruitment.
+The **Report** tab lists completed, still needed, held and available counts for every presentation order. It counts eligible All pairs and targeted top-up completions across the cohort and applies the selected exclusions. Use the new session's shared start link for Prolific. The number of oTree records is a buffer for starts. Use the total still needed in the report to size Prolific recruitment.
 
 The app randomly chooses one available place after the participant consents and confirms eligible equipment. Returning to the same participant link retains the assigned order. An abandoned assignment becomes available to a replacement after `incomplete_after_minutes` of inactivity. A participant whose place was released sees a notice if they return. The completed target is independent of the number of visits to the consent page.
 

@@ -12,6 +12,7 @@ from sqlalchemy import func
 
 from intro import PLAYBACK_FIELDS, PLAYBACK_INSTRUCTION, can_take_part, playback_error
 from intro.privacy import validate_recruitment_config
+from settings import ALL_PAIRS_CONFIG, TOP_UP_CONFIG
 
 from .catalog import (MANIFEST_PATH, SPOKEN_ATTENTION_AUDIO, load_manifest, manifest_digest,
                       prepare_audio, validate_distinct_audio)
@@ -79,11 +80,12 @@ def configure_session(session):
     stale_minutes = config.get('incomplete_after_minutes', 60)
     if type(stale_minutes) is not int or stale_minutes < 1:
         raise ValueError('incomplete_after_minutes must be a positive integer.')
-    target = config.get('top_up_target_per_order', 3) if config.get('targeted_top_up') else None
+    targeted = config['name'] == TOP_UP_CONFIG or config.get('targeted_top_up')
+    target = config.get('top_up_target_per_order', 3) if targeted else None
     exclusions = []
     if target is not None:
-        if pair or config['name'] != 'stimulus_pretest' or type(target) is not int or target < 1:
-            raise ValueError('Targeted top-up requires All pairs and a positive top_up_target_per_order.')
+        if pair or config['name'] not in (ALL_PAIRS_CONFIG, TOP_UP_CONFIG) or type(target) is not int or target < 1:
+            raise ValueError('Targeted top-up requires a positive top_up_target_per_order and all base pairs.')
         exclusions = config.get('top_up_exclude_participant_codes', '').replace(',', ' ').split()
     session.pretest = dict(manifest=manifest, aliases=aliases, manifest_sha256=manifest_digest(manifest),
                            pilot=pilot, cohort=config.get('allocation_cohort', 'acoustic-pretest'),
@@ -149,7 +151,7 @@ def top_up_counts(session, release_expired=False):
     unassigned = 0
     for subsession in cohort_subsessions(session):
         other = subsession.session
-        if other.config['name'] != 'stimulus_pretest':
+        if other.config['name'] not in (ALL_PAIRS_CONFIG, TOP_UP_CONFIG):
             continue
         target = other.pretest.get('top_up_target')
         cutoff = now - other.pretest['stale_minutes'] * 60

@@ -13,6 +13,8 @@ PROLIFIC_CODES = dict(
     prolific_completion_code='C1JT8UF6',
     prolific_equipment_completion_code='CL286XZV',
 )
+ALL_PAIRS_CONFIG = 'stimulus_pretest'
+TOP_UP_CONFIG = 'pretest_top_up'
 COLLECTION_SETTINGS = dict(
     app_sequence=['intro', 'stimulus_test', 'outro'],
     enable_practice=True,
@@ -31,9 +33,11 @@ if config_json := environ.get('PRETEST_RECRUITMENT_CONFIG_JSON'):
     COLLECTION_SETTINGS.update(json.loads(config_json))
 
 SESSION_CONFIGS = [
-    dict(COLLECTION_SETTINGS, name='stimulus_pretest', num_demo_participants=1,
-         targeted_top_up=False, top_up_target_per_order=3, top_up_exclude_participant_codes='',
+    dict(COLLECTION_SETTINGS, name=ALL_PAIRS_CONFIG, num_demo_participants=1,
          display_name='Acoustic magnitude estimation pre-test (all pairs)'),
+    dict(COLLECTION_SETTINGS, name=TOP_UP_CONFIG, num_demo_participants=2,
+         top_up_target_per_order=3, top_up_exclude_participant_codes='',
+         display_name='Acoustic magnitude estimation pre-test (targeted top-up)'),
     *[
         dict(COLLECTION_SETTINGS, name=f'pretest_{first[-2:]}_{second[-2:]}',
              num_demo_participants=2, base_pair=[first, second],

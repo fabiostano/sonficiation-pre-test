@@ -44,9 +44,9 @@ class FlowTests(unittest.TestCase):
         with patch('stimulus_test.validate_distinct_audio'):
             # oTree's bot runner creates from the default config. Use an explicit pilot configuration.
             from otree.session import SESSION_CONFIGS_DICT
-            config = SESSION_CONFIGS_DICT['stimulus_pretest']
-            with patch.dict(config, {'pilot': True, 'targeted_top_up': True}):
-                run_all_bots_for_session_config('stimulus_pretest', 2, None)
+            config = SESSION_CONFIGS_DICT['pretest_top_up']
+            with patch.dict(config, {'pilot': True}):
+                run_all_bots_for_session_config('pretest_top_up', 2, None)
 
     def test_full_flow_refresh_zero_catches_and_exports(self):
         session = self.create(**dict(COLLECTION_CONFIG, **PREVIOUS_WORKSPACE, allocation_cohort='test-full-flow'))
@@ -217,8 +217,8 @@ class FlowTests(unittest.TestCase):
                 pp.pretest_completed = True
                 excluded_code = pp.code
         db.commit()
-        session = create_session('stimulus_pretest', num_participants=60, modified_session_config_fields={
-            'allocation_cohort': cohort, 'targeted_top_up': True,
+        session = create_session('pretest_top_up', num_participants=60, modified_session_config_fields={
+            'allocation_cohort': cohort,
             'top_up_exclude_participant_codes': excluded_code,
         })
         participants = session.get_participants()
