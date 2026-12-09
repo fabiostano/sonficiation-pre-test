@@ -2,7 +2,7 @@ import math
 
 from otree.api import *
 
-from .headphone_screen import TRIAL_COUNT, score, trial_order
+from .headphone_screen import TRIAL_COUNT, correct_answers, trial_order
 
 doc = 'Consent, listening setup, and sound-only practice.'
 PLAYBACK_FIELDS = ['reference_playbacks', 'comparison_playbacks']
@@ -178,7 +178,11 @@ class HeadphoneScreen(Page):
     @staticmethod
     def before_next_page(player, timeout_happened):
         pp = player.participant
-        result = score(player.headphone_screen_answers, trial_order(pp))
+        order = trial_order(pp)
+        expected = correct_answers(order)
+        result = sum(answer == target for answer, target in zip(player.headphone_screen_answers, expected))
+        pp.vars['headphone_screen_clip_order'] = order
+        pp.vars['headphone_screen_correct_answers'] = expected
         pp.vars['headphone_screen_score'] = result
         pp.vars['headphone_screen_trial_count'] = TRIAL_COUNT
 

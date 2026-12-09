@@ -32,6 +32,8 @@ Each submitted comparison exports `reference_listen_time_s` and `comparison_list
 
 On the production server, use **Sessions → Report → Download trial data (CSV)** to download the current session's custom export directly over HTTP. The link requires an oTree admin login.
 
+The standard wide oTree CSV is a fallback. Match entry `n` in `participant.trial_schedule` (starting at 1) to `stimulus_test.n.player.*`. The schedule includes the base, characteristic, endpoint, exact audio paths, parameter settings and original trial index for the repeat. Trial columns contain the estimates, playback totals, response times, discrimination and block-end ratings. `session.pretest` contains the manifest, audio checksums, cohort and pilot status. The headphone responses are in `intro.1.player.headphone_screen_answers`; headphone answer keys and the spoken check result have participant columns for new submissions. Older submissions still have the raw responses and any headphone scores recorded at the time.
+
 ## Collection
 
 Use a separate oTree deployment and database for V2. The release check requires `OTREE_ADMIN_PASSWORD`, `OTREE_SECRET_KEY` and `DATABASE_URL`. The current Prolific codes are set in `settings.py`. For another study, `PRETEST_V2_RECRUITMENT_CONFIG_JSON` can override `prolific_completion_code` and `prolific_equipment_completion_code`. Create one session and send its shared start link to both groups.

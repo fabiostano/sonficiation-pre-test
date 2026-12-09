@@ -64,6 +64,10 @@ def magnitude_estimate_error_message(player, value):
     return estimate_error(value)
 
 
+def spoken_attention_is_correct(answer):
+    return answer.strip().casefold() == SPOKEN_ATTENTION_WORD if answer is not None else None
+
+
 def creating_session(subsession):
     if subsession.round_number != 1:
         return
@@ -77,7 +81,7 @@ def creating_session(subsession):
         validate_recruitment_config(config)
     session.pretest = dict(manifest=manifest, aliases=aliases, manifest_sha256=manifest_digest(manifest),
                            pilot=pilot, cohort=config.get('allocation_cohort', 'acoustic-pretest-v2'),
-                           include_repeat=True)
+                           include_repeat=True, reference_magnitude=REFERENCE_MAGNITUDE)
     for player in subsession.get_players():
         pp = player.participant
         pp.treatment_group = 0
@@ -204,6 +208,9 @@ class BaseEvaluation(Page):
 
     @staticmethod
     def before_next_page(player, timeout_happened):
+        if player.round_number == 11:
+            answer = player.field_maybe_none('spoken_attention_answer')
+            player.participant.vars['spoken_attention_pass'] = spoken_attention_is_correct(answer)
         if player.round_number == len(player.participant.trial_schedule):
             player.participant.pretest_completed = True
 
@@ -238,7 +245,7 @@ def custom_export(players):
                *(pp.vars.get(name) for name in PARTICIPANT_FIELDS),
                *(trial.get(name) for name in TRIAL_FIELDS),
                *(player.field_maybe_none(name) for name in RESPONSE_FIELDS),
-               answer.strip().casefold() == SPOKEN_ATTENTION_WORD if answer is not None else None]
+               spoken_attention_is_correct(answer)]
 
 
 page_sequence = [Magnitude, BaseEvaluation]

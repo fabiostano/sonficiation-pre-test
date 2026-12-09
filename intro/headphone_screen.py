@@ -10,5 +10,5 @@ def trial_order(participant):
     return Random(participant.code).sample(range(1, len(QUIETEST_BY_CLIP) + 1), TRIAL_COUNT)
 
 
-def score(answers, order):
-    return sum(int(answer) == QUIETEST_BY_CLIP[clip - 1] for answer, clip in zip(answers, order))
+def correct_answers(order):
+    return ''.join(str(QUIETEST_BY_CLIP[clip - 1]) for clip in order)

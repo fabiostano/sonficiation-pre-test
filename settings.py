@@ -32,7 +32,9 @@ PARTICIPANT_FIELDS = [
     'trial_schedule', 'base_order', 'treatment_group', 'allocation_disposition', 'pretest_completed',
     'catch_results', 'consented', 'prolific_id', 'audio_setup', 'browser_audio_output', 'listening_device',
     'age', 'gender', 'music_experience', 'technical_issues',
-    'headphone_screen_score', 'headphone_screen_trial_count',
+    'consent_notice_version', 'screening_outcome', 'spoken_attention_pass',
+    'headphone_screen_score', 'headphone_screen_trial_count', 'headphone_screen_clip_order',
+    'headphone_screen_correct_answers',
 ]
 SESSION_FIELDS = ['pretest']
 
