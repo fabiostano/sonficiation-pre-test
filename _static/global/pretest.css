@@ -1,0 +1,93 @@
+:root {
+    --ink: #243443;
+    --muted: #52636e;
+    --accent: #285d68;
+    --line: #d9e3e7;
+    --panel: #f3f7f8;
+}
+body { color: var(--ink); background: #f7f9fa; }
+.powered-by-otree { display: none; }
+.otree-body { max-width: 880px; margin: 2rem auto; padding: 2.5rem; background: #fff;
+    border: 1px solid var(--line); border-radius: 16px; line-height: 1.6; }
+.otree-title { font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.25; margin-bottom: 1rem; }
+h2 { font-size: 1.2rem; font-weight: 600; margin: 1.5rem 0 .8rem; }
+h3 { font-size: 1.05rem; }
+.eyebrow, .stage, .help-copy { color: var(--muted); font-size: .88rem; }
+.eyebrow { font-weight: 600; letter-spacing: .03em; margin-bottom: .5rem; }
+.stage { margin-top: -.4rem; }
+.lead-copy { font-size: 1.1rem; }
+.context-note { background: var(--panel); padding: 1rem 1.2rem; border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0; margin: 1.25rem 0; font-size: .95rem; }
+.context-note > strong { display: block; margin-bottom: .3rem; }
+.instructions-list li { margin-bottom: .6rem; }
+.audio-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 6vw, 3.4rem); margin: 1.5rem 0 2rem; }
+.audio-card { min-width: 0; text-align: center; }
+audio { width: 100%; display: block; height: 44px; }
+.volume-check { max-width: 18rem; margin: 1rem 0 1.5rem; }
+.playback-hint { margin: .6rem 0 0; }
+.audio-error, .form-control-errors { color: #9c2832; font-size: .9rem; }
+.audio-error { margin: .75rem 0 0; }
+.audio-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;width:100%;aspect-ratio:1.55;min-height:7rem;padding:.8rem .4rem;border:1.5px solid #4a5662;border-radius:clamp(.9rem,4vw,2rem);background:#719de2;color:#090c11;font:inherit;font-weight:700;font-size:clamp(.8rem,2.7vw,1rem);line-height:1.2;text-transform:uppercase;cursor:pointer;text-align:center}
+.audio-button:hover{background:#7ba7ed}
+.audio-button[aria-pressed=true]{border-color:#114fd6;box-shadow:0 0 0 2px #1b62ee,0 0 19px 4px #2b76ff80}
+.audio-button:focus-visible{outline:2px solid #161f33;outline-offset:6px}
+.audio-button .play-icon,.audio-button .sound-icon{width:auto;height:clamp(2.4rem,9vw,3.8rem);flex-shrink:0}
+.audio-button .sound-icon,.audio-button[aria-pressed=true] .play-icon{display:none}
+.audio-button[aria-pressed=true] .sound-icon{display:block}
+.otree-body:has(.headphone-check) .otree-title { text-align: center; }
+.headphone-check-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(.4rem, 2vw, 1rem);
+    max-width: 33rem;
+    margin-inline: auto;
+}
+.headphone-tone-choice { display: grid; place-items: center; min-height: 2.75rem; cursor: pointer; }
+.headphone-tone-choice input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+.headphone-check .audio-button { min-height: 4.5rem; aspect-ratio: auto; border-radius: .9rem; }
+.headphone-check .audio-button :is(.play-icon, .sound-icon) { height: 1.8rem; }
+.headphone-check [hidden] { display: none; }
+.audio-card .numeric-response,.audio-card > p:not(.audio-error) { margin: .75rem 0 0; }
+.audio-card .numeric-response { margin-inline: auto; }
+.trial-progress { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: .8rem 0; }
+.trial-progress p { margin: 0; }
+progress { width: 145px; height: 5px; border: 0; border-radius: 5px; accent-color: var(--accent); }
+progress::-webkit-progress-bar { background: #e8eef0; border-radius: 5px; }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 5px; }
+progress::-moz-progress-bar { background: var(--accent); border-radius: 5px; }
+.assessment-section { margin-top: 2rem; }
+.rating-question { min-width: 0; border: 0; padding: 0; margin: 1.7rem 0 2rem; }
+.rating-question legend { font-size: .98rem; line-height: 1.5; float: none; width: 100%; margin-bottom: .8rem; }
+.rating-question .col-form-label { display: none; }
+.rating-question ._formfield { margin-bottom: 0 !important; }
+.segmented-scale .controls {
+    display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; }
+.segmented-scale .form-check { position: relative; margin: 0 !important; padding: 0; min-width: 0; }
+.segmented-scale input[type=radio] {
+    position: absolute; opacity: 0; width: 1px; height: 1px; }
+.segmented-scale .form-check label { display: block; text-align: center;
+    padding: .5rem .2rem; border: 1px solid #bcced5; border-radius: 7px; cursor: pointer; font-size: .9rem; }
+.segmented-scale input:checked + label { background: var(--accent); color: #fff; border-color: var(--accent); }
+.segmented-scale input:focus-visible + label { outline: 3px solid #508b9b; outline-offset: 2px; }
+.segmented-scale.five-options .controls { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.rating-anchors { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-size: .85rem; }
+.reference-guide { display: flex; align-items: center; gap: 1.2rem; padding: 1rem 1.25rem;
+    border: 1px solid var(--line); border-radius: 10px; margin: 1.5rem 0; }
+.reference-number { font-size: 2.1rem; font-weight: 650; color: var(--accent); }
+.reference-guide p { font-size: .86rem; color: var(--muted); margin: .1rem 0 0; }
+.numeric-response { max-width: 320px; margin: 1.2rem 0; }
+.numeric-response input { font-size: 1.3rem; padding: .65rem; margin-inline: auto; text-align: center; }
+.magnitude-question { line-height: 1.5; }
+.characteristic-help { color: var(--muted); font-size: .9rem; margin: 1rem 0; }
+.otree-btn-next { background: var(--accent); border-color: var(--accent); display: block; margin: 1rem auto 0;
+    padding: .7rem 1.2rem; border-radius: 8px; font-size: .95rem; }
+.otree-btn-next:hover, .otree-btn-next:focus { background: #1d4954; border-color: #1d4954; }
+textarea { min-height: 100px; }
+[hidden] { display: none !important; }
+@media (max-width: 600px) {
+    .otree-body { margin: 0; padding: 1.25rem; border: 0; border-radius: 0; }
+    .trial-progress { align-items: flex-start; }
+    progress { width: 90px; margin-top: .7rem; }
+    .otree-btn-next { width: 100%; }
+}

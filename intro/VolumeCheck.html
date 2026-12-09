@@ -1,0 +1,5 @@
+<section class="audio-card volume-check">
+    {{ with sound_file = volume_audio }}{{ with sound_label = 'Volume check' }}
+        {{ include 'global/AudioPlayer.html' }}
+    {{ endwith }}{{ endwith }}
+</section>

@@ -1,0 +1,11 @@
+<h3>Presentation orders</h3>
+<div class="table-responsive">
+    <table class="table table-sm">
+        <thead><tr><th>Treatment group</th><th>Order</th><th>Assigned</th><th>Completed</th></tr></thead>
+        <tbody>
+        {{ for row in orders }}
+        <tr><td>{{ row.group }}</td><td>{{ row.order }}</td><td>{{ row.assigned }}</td><td>{{ row.completed }}</td></tr>
+        {{ endfor }}
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,14 @@
+{{ extends 'global/Page.html' }}
+{{ block title }}How to compare the sounds{{ endblock }}
+{{ block content }}
+<p>There are two sets of sounds. For each comparison, focus on the property named on the page. You can listen to either sound first and replay them as often as needed.</p>
+<p>Sound A is the reference and is always assigned a value of <strong>100</strong>. Give Sound B a number that reflects how much of that property you hear in comparison with Sound A.</p>
+<ul class="instructions-list">
+    <li><strong>100</strong> means you hear the same amount.</li>
+    <li><strong>200</strong> means you hear twice as much.</li>
+    <li><strong>50</strong> means you hear half as much.</li>
+    <li><strong>0</strong> means you hear none of the property.</li>
+</ul>
+<p>Enter a whole number of zero or greater. Give your own impression.</p>
+<button class="otree-btn-next btn btn-primary" type="submit">Continue</button>
+{{ endblock }}

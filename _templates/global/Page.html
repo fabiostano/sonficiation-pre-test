@@ -1,0 +1,15 @@
+{{ extends 'otree/Page.html' }}
+
+{# Researcher debug tables can expose condition metadata to participants. #}
+{{ block debug_info }}{{ endblock }}
+
+{{ block styles }}
+<link rel="stylesheet" href="{{ static 'global/pretest.css' }}?v=11">
+<link rel="stylesheet" href="{{ static 'global/me-slider.css' }}?v=8">
+{{ endblock }}
+
+{{ block scripts }}
+<script src="{{ static 'global/pretest.js' }}?v=12" defer></script>
+<script src="{{ static 'global/me-slider.js' }}?v=7" defer></script>
+{{ endblock }}
+

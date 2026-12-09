@@ -1,0 +1,8 @@
+{{ extends 'global/Page.html' }}
+{{ block title }}Headphone check result{{ endblock }}
+{{ block content }}
+<div class="headphone-check text-center">
+    <p><strong>{{ score }} out of {{ trial_count }} correct.</strong></p>
+    <button class="otree-btn-next btn btn-primary" type="submit">Continue</button>
+</div>
+{{ endblock }}

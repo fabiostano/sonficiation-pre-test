@@ -1,0 +1,34 @@
+{{ extends 'global/Page.html' }}
+{{ block title }}Headphone check{{ endblock }}
+{{ block content }}
+<div class="headphone-check text-center">
+<p>Keep the volume you just set. Select the tone that sounds quietest. You can replay any tone.</p>
+{{ formfield_errors 'headphone_screen_answers' }}
+<input type="hidden" name="headphone_screen_answers" value="">
+<div id="headphone-screen">
+    {{ for trial in trials }}
+    <fieldset class="mb-3" data-headphone-trial {{ if trial.number != 1 }}hidden{{ endif }}>
+        <legend class="fs-6 mb-3">Round {{ trial.number }} of {{ trial_count }}</legend>
+        <div class="headphone-check-controls">
+            {{ for tone in trial.tones }}
+            <div class="headphone-tone">
+                <div class="audio-card" data-restart-on-click>
+                    {{ with sound_file = tone.audio }}{{ with sound_label = tone.label }}
+                        {{ include 'global/AudioPlayer.html' }}
+                    {{ endwith }}{{ endwith }}
+                </div>
+                <label class="headphone-tone-choice">
+                    <input type="radio" name="tone-{{ trial.number }}" value="{{ tone.position }}" autocomplete="off">
+                    <span class="visually-hidden">Tone {{ tone.position }} was quietest</span>
+                </label>
+            </div>
+            {{ endfor }}
+        </div>
+    </fieldset>
+    {{ endfor }}
+</div>
+<button id="headphone-screen-next" class="btn btn-primary" type="button" disabled>Next round</button>
+<button id="headphone-screen-submit" class="otree-btn-next btn btn-primary" type="submit" hidden disabled>Continue</button>
+</div>
+<script src="{{ static 'global/headphone-screen.js' }}?v=4" defer></script>
+{{ endblock }}

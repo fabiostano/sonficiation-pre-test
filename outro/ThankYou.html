@@ -1,0 +1,10 @@
+{{ extends 'global/Page.html' }}
+{{ block title }}Thank you{{ endblock }}
+{{ block content }}
+{{ if completed }}
+<p>Your answers have been recorded.</p>
+{{ else }}
+<p>You chose to leave the study.</p>
+{{ endif }}
+{{ include 'outro/ProlificReturn.html' }}
+{{ endblock }}

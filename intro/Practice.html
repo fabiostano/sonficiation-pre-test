@@ -1,0 +1,9 @@
+{{ extends 'global/Page.html' }}
+{{ block title }}Try a practice comparison{{ endblock }}
+{{ block content }}
+<p>How high is the pitch of Sound B compared with Sound A? Use 100 for the same perceived pitch, a smaller number for a lower pitch, or a larger number for a higher pitch.</p>
+{{ with estimate_field = 'practice_magnitude' }}{{ with reference_magnitude = 100 }}{{ with estimate_dimension = 'Pitch' }}
+    {{ include 'global/AudioPair.html' }}
+{{ endwith }}{{ endwith }}{{ endwith }}
+<button class="otree-btn-next btn btn-primary" type="submit">Begin comparisons</button>
+{{ endblock }}

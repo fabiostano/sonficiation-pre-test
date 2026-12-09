@@ -1,0 +1,31 @@
+<section class="me-comparison" aria-label="Sound comparison" data-playback-key="{{ playback_key }}" data-me-comparison>
+    <div class="me-scale">
+        <div class="audio-card me-reference-sound" data-playback-field="reference_playbacks">
+            {{ with sound_file = audio_a }}{{ with sound_label = 'Sound A' }}
+                {{ include 'global/AudioPlayer.html' }}
+            {{ endwith }}{{ endwith }}
+            <strong>{{ reference_magnitude }}</strong>
+        </div>
+        <span class="me-reference-tick" aria-hidden="true"></span>
+        <input class="me-slider" type="range" min="-1000" max="1000" step="1" value="0"
+               data-reference="{{ reference_magnitude }}"
+               aria-label="Sound B magnitude estimate" aria-describedby="estimate-help" disabled>
+        <span class="me-comparison-tick" aria-hidden="true"></span>
+        <div class="me-comparison-controls">
+            <div class="me-drag-grip" aria-hidden="true"></div>
+            <fieldset class="numeric-response me-value" data-estimate-gate disabled>
+                {{ formfield estimate_field }}
+            </fieldset>
+            <div class="audio-card me-comparison-sound" data-playback-field="comparison_playbacks">
+                {{ with sound_file = audio_b }}{{ with sound_label = 'Sound B' }}
+                    {{ include 'global/AudioPlayer.html' }}
+                {{ endwith }}{{ endwith }}
+            </div>
+        </div>
+    </div>
+    <p class="me-help" id="estimate-help">Drag the slider or the Sound B box to choose a whole number from 20 to 500, or type your estimate directly.</p>
+    <p class="playback-hint help-copy" data-playback-hint role="status">{{ playback_instruction }}</p>
+    <p class="me-help"><em>If both sounds have the same perceived {{ estimate_dimension.lower }}, enter {{ reference_magnitude }}.</em></p>
+    <input type="hidden" name="reference_playbacks" value="0">
+    <input type="hidden" name="comparison_playbacks" value="0">
+</section>

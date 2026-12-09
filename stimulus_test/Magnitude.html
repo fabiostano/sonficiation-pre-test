@@ -1,0 +1,18 @@
+{{ extends 'global/Page.html' }}
+{{ block title }}{{ characteristic_info.label }}{{ endblock }}
+{{ block content }}
+{{ include 'global/Progress.html' }}
+<h2 class="magnitude-question">{{ characteristic_info.question }}</h2>
+<p class="characteristic-help">{{ characteristic_info.explanation }}</p>
+{{ with estimate_field = 'magnitude_estimate' }}{{ with reference_magnitude = C.REFERENCE_MAGNITUDE }}{{ with estimate_dimension = characteristic_info.label }}
+    {{ include 'global/AudioPair.html' }}
+{{ endwith }}{{ endwith }}{{ endwith }}
+{{ if show_discrimination }}
+<fieldset class="rating-question">
+    <legend>How different were the two sounds overall?</legend>
+    <div class="segmented-scale five-options">{{ formfield 'discrimination' label='' }}</div>
+    <div class="rating-anchors"><span>No noticeable difference</span><span>Very large difference</span></div>
+</fieldset>
+{{ endif }}
+<button class="otree-btn-next btn btn-primary" type="submit">Continue</button>
+{{ endblock }}

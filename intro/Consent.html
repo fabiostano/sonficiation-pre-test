@@ -1,0 +1,19 @@
+{{ extends 'global/Page.html' }}
+{{ block title }}Participant information and consent{{ endblock }}
+{{ block content }}
+<p>You are invited to take part in a research study in cooperation of Technical University Delft and Karlsruhe Institute of Technology. We are studying how people perceive and interpret changes in sound.</p>
+
+<h3>What will I do?</h3>
+<p>You will listen to a series of short audio examples and answer questions about what you hear and what the sounds suggest to you. The study takes about <strong>10 minutes</strong>. You will need <strong>headphones</strong>.</p>
+
+<h3>Do I have to take part?</h3>
+<p>Taking part is voluntary. You can decline or stop at any point during the study without giving a reason. If you have already answered questions, email the study team with your Prolific ID to withdraw. Your answers will be deleted and excluded from analysis.</p>
+
+<h3>What happens to my data?</h3>
+<p>We collect <strong>demographic data, your audio ratings and written responses</strong>. If your browser provides information about your audio output, we also record its general category. We use these data for the sole purpose of <strong>writing a scientific publication</strong>. Only the researchers directly involved with the project will have access to the anonymized data. Your data will be processed according to GDPR. For questions about the study, email <strong><a href="mailto:fabio.stano@kit.edu">fabio.stano@kit.edu</a></strong>.</p>
+
+<h3>Do you agree to take part?</h3>
+<p>By selecting “I agree,” I confirm that I am at least 18 years old, that I have read and understood the information above, and that I voluntarily agree to take part.</p>
+{{ formfield 'consent' label='' }}
+<button class="otree-btn-next btn btn-primary" type="submit">Continue</button>
+{{ endblock }}
