@@ -36,6 +36,7 @@ class Group(BaseGroup):
 
 
 QUALITY = ['pleasantness', 'annoyance', 'comfort']
+LISTEN_TIME_FIELDS = ['reference_listen_time_s', 'comparison_listen_time_s']
 SPOKEN_ATTENTION_WORD = 'garden'
 
 
@@ -49,6 +50,8 @@ class Player(BasePlayer):
     response_time_s = models.FloatField()
     reference_playbacks = models.IntegerField(blank=True, min=0)
     comparison_playbacks = models.IntegerField(blank=True, min=0)
+    reference_listen_time_s = models.FloatField(blank=True, min=0)
+    comparison_listen_time_s = models.FloatField(blank=True, min=0)
     pleasantness = models.IntegerField(choices=list(range(1, 6)), widget=widgets.RadioSelectHorizontal)
     annoyance = models.IntegerField(choices=list(range(1, 6)), widget=widgets.RadioSelectHorizontal)
     comfort = models.IntegerField(choices=list(range(1, 6)), widget=widgets.RadioSelectHorizontal)
@@ -129,7 +132,7 @@ class Magnitude(Page):
 
     @staticmethod
     def get_form_fields(player):
-        fields = ['magnitude_estimate', *PLAYBACK_FIELDS]
+        fields = ['magnitude_estimate', *PLAYBACK_FIELDS, *LISTEN_TIME_FIELDS]
         if player.session.config.get('collect_discrimination', True):
             fields.append('discrimination')
         return fields
@@ -202,7 +205,8 @@ TRIAL_FIELDS = ['base_id', 'block_index', 'characteristic', 'endpoint', 'referen
                 'actual_parameter_unit', 'trial_index', 'main_trial_index', 'mini_block', 'endpoint_position',
                 'ask_specificity', 'repeat_of_trial_index']
 RESPONSE_FIELDS = ['magnitude_estimate', 'trial_completed', 'reference_playbacks', 'comparison_playbacks',
-                   'response_time_s', 'discrimination', 'unintended_changes', *QUALITY, 'spoken_attention_answer']
+                   *LISTEN_TIME_FIELDS, 'response_time_s', 'discrimination', 'unintended_changes', *QUALITY,
+                   'spoken_attention_answer']
 PARTICIPANT_FIELDS = ['prolific_id', 'audio_setup', 'browser_audio_output', 'listening_device', 'age', 'gender',
                       'music_experience', 'technical_issues', 'allocation_disposition',
                       'consent_notice_version', 'headphone_screen_score', 'headphone_screen_trial_count']

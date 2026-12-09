@@ -26,7 +26,8 @@ class PlayerBot(Bot):
         assert trial['baseline_audio'].endswith('-33333.wav')
         assert (trial['manipulated_audio'] == trial['baseline_audio']) == (endpoint == 'catch')
         values = dict(magnitude_estimate={'low': 50, 'high': 200, 'catch': 100, 'repeat': 42}[endpoint],
-                      reference_playbacks=1, comparison_playbacks=1)
+                      reference_playbacks=1, comparison_playbacks=2,
+                      reference_listen_time_s=3.25, comparison_listen_time_s=17.5)
         if self.session.config.get('collect_discrimination', True):
             values['discrimination'] = '1' if trial['endpoint'] == 'catch' else '4'
         yield Magnitude, values

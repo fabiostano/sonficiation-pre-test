@@ -52,6 +52,9 @@ def check_release():
                            'ADD COLUMN IF NOT EXISTS browser_audio_output VARCHAR(255)')
             cursor.execute('ALTER TABLE IF EXISTS intro_player '
                            'ADD COLUMN IF NOT EXISTS headphone_screen_answers VARCHAR(6)')
+            cursor.execute('ALTER TABLE IF EXISTS stimulus_test_player '
+                           'ADD COLUMN IF NOT EXISTS reference_listen_time_s DOUBLE PRECISION, '
+                           'ADD COLUMN IF NOT EXISTS comparison_listen_time_s DOUBLE PRECISION')
     finally:
         connection.close()
     print('Production configuration, stimuli and PostgreSQL connection verified.')

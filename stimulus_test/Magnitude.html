@@ -7,6 +7,8 @@
 {{ with estimate_field = 'magnitude_estimate' }}{{ with reference_magnitude = C.REFERENCE_MAGNITUDE }}{{ with estimate_dimension = characteristic_info.label }}
     {{ include 'global/AudioPair.html' }}
 {{ endwith }}{{ endwith }}{{ endwith }}
+<input type="hidden" name="reference_listen_time_s" data-listen-time-for="reference_playbacks">
+<input type="hidden" name="comparison_listen_time_s" data-listen-time-for="comparison_playbacks">
 {{ if show_discrimination }}
 <fieldset class="rating-question">
     <legend>How different were the two sounds overall?</legend>

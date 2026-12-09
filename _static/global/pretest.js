@@ -12,6 +12,10 @@
     const estimateInput = estimateGate?.querySelector('input');
     if (estimateInput) estimateInput.min = '0';
     const playbackHint = playback?.querySelector('[data-playback-hint]');
+    const listenTimeFields = new Map(
+        [...document.querySelectorAll('[data-listen-time-for]')].map(field => [field.dataset.listenTimeFor, field])
+    );
+    const flushListenTimes = [];
     let counts = [0, 0];
     const updateEstimate = () => {
         const locked = Boolean(estimateGate && counts.some(count => count < 1));
@@ -38,6 +42,7 @@
         const button = card?.querySelector('[data-play]');
         const name = button?.lastElementChild.textContent.trim();
         const restartOnClick = card?.hasAttribute('data-restart-on-click');
+        const listenField = listenTimeFields.get(card?.dataset.playbackField);
         const setPlaying = active => {
             if (!button) return;
             button.setAttribute('aria-pressed', String(active));
@@ -65,6 +70,49 @@
         for (const event of ['pause', 'ended', 'waiting', 'error']) {
             audio.addEventListener(event, () => setPlaying(false));
         }
+        if (listenField) {
+            const listenKey = `${key}:${listenField.name}`;
+            let total = 0;
+            let lastPosition = null;
+            try {
+                const stored = Number(sessionStorage.getItem(listenKey));
+                if (Number.isFinite(stored) && stored >= 0) total = stored;
+            } catch {}
+            listenField.value = total.toFixed(3);
+
+            const updateListenTime = () => {
+                if (lastPosition === null || audio.seeking) return;
+                const position = audio.currentTime;
+                total += Math.max(0, position - lastPosition);
+                lastPosition = position;
+                listenField.value = total.toFixed(3);
+                try { sessionStorage.setItem(listenKey, String(total)); } catch {}
+            };
+            const stopTiming = () => {
+                updateListenTime();
+                lastPosition = null;
+            };
+            const startTiming = () => { lastPosition ??= audio.ended ? 0 : audio.currentTime; };
+            button?.addEventListener('click', () => {
+                if (audio.paused) startTiming();
+            });
+            for (const event of ['play', 'playing']) {
+                audio.addEventListener(event, startTiming);
+            }
+            for (const event of ['timeupdate', 'waiting']) {
+                audio.addEventListener(event, updateListenTime);
+            }
+            for (const event of ['pause', 'ended', 'error', 'seeking']) {
+                audio.addEventListener(event, stopTiming);
+            }
+            audio.addEventListener('seeked', () => {
+                if (!audio.paused && audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+                    lastPosition = audio.currentTime;
+                }
+            });
+            flushListenTimes.push(updateListenTime);
+            window.addEventListener('pagehide', stopTiming);
+        }
         audio.addEventListener('error', showError);
         audio.querySelectorAll('source').forEach(source => source.addEventListener('error', showError));
         if (button) {
@@ -86,6 +134,7 @@
             document.querySelector('.audio-error:not([hidden])').scrollIntoView({block: 'center'});
             return;
         }
+        flushListenTimes.forEach(update => update());
         submitted = true;
         updateEstimate();
     });
