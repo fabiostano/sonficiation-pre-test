@@ -11,7 +11,7 @@ After consent and a successful equipment check, oTree assigns the next eligible 
 
 Headphones are required. The equipment page records `browser_audio_output` as a coarse category when the browser exposes a label for its default output. It does not collect device names or IDs, request microphone access, or use the category to decide eligibility. The volume check asks participants to set their own device volume to a clear, comfortable level and keep that setting.
 
-The Headphone check presents four quietest-of-three trials, adapted from [Woods et al. (2017)](https://doi.org/10.3758/s13414-017-1361-2). Participants play three separate tones in each round and select the quietest. The export includes the score and trial count. The pilot shows the score. Participants continue regardless of their score.
+The Headphone check presents four quietest-of-three trials, adapted from [Woods et al. (2017)](https://doi.org/10.3758/s13414-017-1361-2). Participants play three separate tones in each round and select the quietest. The score and trial count appear as `participant.headphone_screen_score` and `participant.headphone_screen_trial_count` in the wide export, and without the `participant.` prefix in the stimulus test custom export. The pilot shows the score. Participants continue regardless of their score.
 
 ## Local test
 
