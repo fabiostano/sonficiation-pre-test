@@ -1,4 +1,7 @@
 <h3>Presentation orders</h3>
+{{ if trial_export_url }}
+<p><a class="btn btn-outline-primary" href="{{ trial_export_url }}">Download trial data (CSV)</a></p>
+{{ endif }}
 <div class="table-responsive">
     <table class="table table-sm">
         <thead><tr><th>Treatment group</th><th>Order</th><th>Assigned</th><th>Completed</th></tr></thead>

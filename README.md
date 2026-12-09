@@ -30,6 +30,8 @@ The manifest records checksums for the 22 V2 WAVs used in the manipulation analy
 
 Each submitted comparison exports `reference_listen_time_s` and `comparison_listen_time_s` for Sound A and Sound B. These fields sum playback time across starts and repeats. Pauses and buffering are excluded.
 
+On the production server, use **Sessions → Report → Download trial data (CSV)** to download the current session's custom export directly over HTTP. The link requires an oTree admin login.
+
 ## Collection
 
 Use a separate oTree deployment and database for V2. The release check requires `OTREE_ADMIN_PASSWORD`, `OTREE_SECRET_KEY` and `DATABASE_URL`. The current Prolific codes are set in `settings.py`. For another study, `PRETEST_V2_RECRUITMENT_CONFIG_JSON` can override `prolific_completion_code` and `prolific_equipment_completion_code`. Create one session and send its shared start link to both groups.

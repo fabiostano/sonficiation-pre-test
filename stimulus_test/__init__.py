@@ -2,8 +2,10 @@ import hashlib
 import json
 import time
 from collections import Counter
+from os import environ
 from pathlib import Path
 from random import SystemRandom
+from urllib.parse import urlencode
 
 from otree.api import *
 from otree.database import db
@@ -108,14 +110,20 @@ def assign_treatment_order(player):
 
 
 def vars_for_admin_report(subsession):
-    participants = subsession.session.get_participants()
-    bases = subsession.session.pretest['manifest']['bases']
+    session = subsession.session
+    participants = session.get_participants()
+    bases = session.pretest['manifest']['bases']
     orders = []
     for group, order in TREATMENT_ORDERS.items():
         assigned = [pp for pp in participants if pp.treatment_group == group]
         orders.append(dict(group=group, order=' → '.join(bases[base]['label'] for base in order),
                            assigned=len(assigned), completed=sum(bool(pp.pretest_completed) for pp in assigned)))
-    return dict(orders=orders)
+    export_url = ''
+    if environ.get('OTREE_PRODUCTION') == '1':
+        from admin_export import EXPORT_PATH
+
+        export_url = f'{EXPORT_PATH}?{urlencode(dict(session_code=session.code, format="csv_bom"))}'
+    return dict(orders=orders, trial_export_url=export_url)
 
 
 def trial_for(player):

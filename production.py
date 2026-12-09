@@ -68,7 +68,15 @@ def main():
     if args.check:
         check_release()
     else:
-        os.execvp('otree', ['otree', 'prodserver'])
+        os.environ['USE_TIMEOUT_WORKER'] = '1'
+        from otree.main import setup
+
+        setup()
+        from otree.cli.prodserver import Command
+        from admin_export import register_admin_export
+
+        register_admin_export()
+        Command().handle()
 
 
 if __name__ == '__main__':
